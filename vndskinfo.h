@@ -9,8 +9,11 @@ struct vnState {
     int scriptSize;
     int currentScriptPoint;
     char *scriptName;
+    struct labelPositions *labels;
+    int labelCount;
     struct varsTable *local;
     struct varsTable *global;
+    char *novelPath; // Probably of the for ./novels/[novel_name]/
 };
 
 #endif

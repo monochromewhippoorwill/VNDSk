@@ -13,14 +13,17 @@ static void stripWSAndSplit(char *line, char **fun, char **arg) {
     while (n > 0 && (line[n - 1] == '\n' || line[n - 1] == '\r' || line[n - 1] == ' ' || line[n - 1] == '\t')) {
         line[--n] = '\0';
     }
-    char *argStart = strchr(line, ' ');
+    char *argStart = strpbrk(line, " \t");
     if (*line == '\0') {
         *fun = line;
         *arg = line;
     } else if (argStart) {
-        *fun = line;
         *argStart = '\0';
         *arg = argStart + 1;
+        while (**arg == ' ' || **arg == '\t') {
+            *arg = *arg + 1;
+        }
+        *fun = line;
     } else {
         *fun = line;
         *arg = line + strlen(line);
@@ -170,6 +173,10 @@ static int interpret_line(const char *fun, const char *arg, struct instructionsL
         instList->cmd = FI;
         instList->match = instList[-c].match;
         instList->arg = strdup(arg);
+    } else if (!strcmp(fun, "endscript")) {
+        instList->cmd = JP;
+        instList->match = -1;
+        instList->arg = strdup("main.scr");
     } else {
         //Probably print an error in the text part of the kindle screen, then move on. Just return for now.
         return 0;

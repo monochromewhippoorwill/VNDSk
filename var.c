@@ -1,7 +1,27 @@
 #include <stdio.h>
+#include <stdbool.h>
 #include <string.h>
 #include <stdlib.h>
+#include <ctype.h>
 #include "var.h"
+
+bool isInt(const char *str) {
+    size_t i = 0;
+    size_t len = strlen(str);
+    if (str[i] == '-') {
+        i++;
+    }
+    if (!isdigit((unsigned char)str[i])) {
+        return false;
+    }
+    while (i<len) {
+        if (!isdigit((unsigned char)str[i])) {
+            return false;
+        }
+        ++i;
+    }
+    return true;
+}
 
 void cleanVarList(struct varsTable *table) {
     int i = 0;
@@ -14,13 +34,145 @@ void cleanVarList(struct varsTable *table) {
     free(table);
 }
 
-char *varLookup(char *inputVar, const struct varsTable *table) {
+char *varLookup(const char *inputVar, const struct varsTable *table) {
     int i = 0;
     while (i < table->count) {
-        if (!strcmp(inputVar, table->contents->var[i])) {
-            return table->contents->val[i];
+        if (!strcmp(inputVar, table->contents[i].var)) {
+            return table->contents[i].val;
         }
         ++i;
     }
-    return "0";
+    return NULL;
+}
+
+int varPosition(const char *inputVar, const struct varsTable *table) {
+    int i = 0;
+    while (i < table->count) {
+        if (!strcmp(inputVar, table->contents[i].var)) {
+            return i;
+        }
+        ++i;
+    }
+    return -1;
+}
+
+struct labelPositions *labelInit(int srcSize) {
+    int capacity = srcSize;
+    struct labelPositions *outputList = malloc(capacity * sizeof(struct labelPositions));
+    if (outputList == NULL) {
+        perror("Funky RAM Stuff, initializing label list");
+        return NULL;
+    }
+    return outputList;
+}
+
+struct varsTable *localTableInit(void) {
+    int capacity = 128;
+    struct varsList *outputList = malloc(capacity * sizeof(struct varsList));
+    if (outputList == NULL) {
+        perror("Funky RAM Stuff, initializing local list");
+        return NULL;
+    }
+    outputList[0].var = strdup("selected");
+    outputList[0].val = strdup("0");
+    struct varsTable *outputTable = malloc(sizeof(struct varsTable));
+    if (!outputTable || !outputList[0].var || !outputList[0].val) {
+        perror("Funky RAM Stuff, initializing local table");
+        free(outputList[0].var);
+        free(outputList[0].val);
+        free(outputList);
+        return NULL;
+    }
+    outputTable->contents = outputList;
+    outputTable->count = 1;
+    outputTable->capacity = capacity;
+    return outputTable;
+}
+
+
+struct varsTable *globalTableInit(void) {
+    int capacity = 64;
+    struct varsList *outputList = malloc(capacity * sizeof(struct varsList));
+    if (outputList == NULL) {
+        perror("Funky RAM Stuff, initializing global list");
+        return NULL;
+    }
+    struct varsTable *outputTable = malloc(sizeof(struct varsTable));
+    if (outputTable == NULL) {
+        perror("Funky RAM Stuff, initializing global table");
+        free(outputList);
+        return NULL;
+    }
+    outputTable->contents = outputList;
+    outputTable->count = 0;
+    outputTable->capacity = capacity;
+    return outputTable;
+}
+
+void varSet(const char *name, const char *value, struct varsTable *table) {
+    int thereAlreadyPosition = varPosition(name, table);
+    if (thereAlreadyPosition == -1) {
+        if (table->count == table->capacity){
+            int newCapacity = 2 * table->capacity;
+            struct varsList *bigList = realloc(table->contents, newCapacity * sizeof(struct varsList));
+            if (bigList == NULL) {
+                perror("Funky RAM Stuff, but this time in the bigVarList part");
+                return;
+            }
+            table->capacity = newCapacity;
+            table->contents = bigList;
+        }
+        char *newVar = strdup(name);
+        char *newVal = strdup(value);
+        if (!newVar || !newVal) {
+            free(newVar);
+            free(newVal);
+            perror("Funky RAM Stuff, adding to var table");
+            return;
+        }
+        table->contents[table->count].var = newVar;
+        table->contents[table->count].val = newVal;
+        table->count += 1;
+    } else {
+        char *newVal = strdup(value);
+        if (!newVal) {
+            perror("Funky RAM Stuff, changing var val");
+            return;
+        }
+        free(table->contents[thereAlreadyPosition].val);
+        table->contents[thereAlreadyPosition].val = newVal;
+    }
+    return;
+}
+
+void varAdd(const char *name, const char *value, struct varsTable *table) {
+    int thereAlreadyPosition = varPosition(name, table);
+    if (thereAlreadyPosition == -1) {
+        varSet(name, value, table);
+        return;
+    }
+    if (!isInt(table->contents[thereAlreadyPosition].val) || !isInt(value)) {
+        size_t newBuffer = strlen(table->contents[thereAlreadyPosition].val) + strlen(value) + 1;
+        char *temp = realloc(table->contents[thereAlreadyPosition].val, newBuffer);
+        if (!temp) {
+            perror("Funky RAM Stuff, cat var val str");
+            return;
+        }
+        table->contents[thereAlreadyPosition].val = temp;
+        strcat(table->contents[thereAlreadyPosition].val, value);
+        return;
+    }
+    int ogInt = strtol(table->contents[thereAlreadyPosition].val, NULL, 10);
+    int newInt = strtol(value, NULL, 10);
+    int newValInt = ogInt + newInt;
+    size_t newBuffer = snprintf(NULL, 0, "%d", newValInt) + 1;
+    char *newVal = malloc(newBuffer);
+    if (!newVal) {
+        perror("Funky RAM Stuff, plus var val int");
+        return;
+    }
+    snprintf(newVal, newBuffer, "%d", newValInt);
+    free(table->contents[thereAlreadyPosition].val);
+    table->contents[thereAlreadyPosition].val = newVal;
+    return;
 }
