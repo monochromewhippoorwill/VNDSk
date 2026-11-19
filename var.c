@@ -23,6 +23,14 @@ bool isInt(const char *str) {
     return true;
 }
 
+char *dupUnquoted(const char *qstr) {
+    size_t len = strlen(qstr);
+    if (len >= 2 && qstr[0] == '"' && qstr[len - 1] == '"') {
+        return strndup(qstr + 1, len - 2);
+    }
+    return strdup(qstr);
+}
+
 void cleanVarList(struct varsTable *table) {
     int i = 0;
     while (i < table->count) {
@@ -123,7 +131,7 @@ void varSet(const char *name, const char *value, struct varsTable *table) {
             table->contents = bigList;
         }
         char *newVar = strdup(name);
-        char *newVal = strdup(value);
+        char *newVal = dupUnquoted(value);
         if (!newVar || !newVal) {
             free(newVar);
             free(newVal);
@@ -134,7 +142,7 @@ void varSet(const char *name, const char *value, struct varsTable *table) {
         table->contents[table->count].val = newVal;
         table->count += 1;
     } else {
-        char *newVal = strdup(value);
+        char *newVal = dupUnquoted(value);
         if (!newVal) {
             perror("Funky RAM Stuff, changing var val");
             return;
@@ -146,33 +154,43 @@ void varSet(const char *name, const char *value, struct varsTable *table) {
 }
 
 void varAdd(const char *name, const char *value, struct varsTable *table) {
+    char *clean = dupUnquoted(value);
+    if (!clean) {
+        perror("Funky RAM Stuff, removing potential quotes");
+        return;
+    }
     int thereAlreadyPosition = varPosition(name, table);
     if (thereAlreadyPosition == -1) {
         varSet(name, value, table);
+        free(clean);
         return;
     }
-    if (!isInt(table->contents[thereAlreadyPosition].val) || !isInt(value)) {
-        size_t newBuffer = strlen(table->contents[thereAlreadyPosition].val) + strlen(value) + 1;
+    if (!isInt(table->contents[thereAlreadyPosition].val) || !isInt(clean)) {
+        size_t newBuffer = strlen(table->contents[thereAlreadyPosition].val) + strlen(clean) + 1;
         char *temp = realloc(table->contents[thereAlreadyPosition].val, newBuffer);
         if (!temp) {
             perror("Funky RAM Stuff, cat var val str");
+            free(clean);
             return;
         }
         table->contents[thereAlreadyPosition].val = temp;
-        strcat(table->contents[thereAlreadyPosition].val, value);
+        strcat(table->contents[thereAlreadyPosition].val, clean);
+        free(clean);
         return;
     }
     int ogInt = strtol(table->contents[thereAlreadyPosition].val, NULL, 10);
-    int newInt = strtol(value, NULL, 10);
+    int newInt = strtol(clean, NULL, 10);
     int newValInt = ogInt + newInt;
     size_t newBuffer = snprintf(NULL, 0, "%d", newValInt) + 1;
     char *newVal = malloc(newBuffer);
     if (!newVal) {
         perror("Funky RAM Stuff, plus var val int");
+        free(clean);
         return;
     }
     snprintf(newVal, newBuffer, "%d", newValInt);
     free(table->contents[thereAlreadyPosition].val);
     table->contents[thereAlreadyPosition].val = newVal;
+    free(clean);
     return;
 }

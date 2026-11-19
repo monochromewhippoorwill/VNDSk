@@ -20,6 +20,8 @@ struct labelPositions {
 
 bool isInt(const char *str);
 
+char *dupUnquoted(const char *qstr);
+
 void cleanVarList(struct varsTable *list);
 
 char *varLookup(const char *inputVar, const struct varsTable *table);

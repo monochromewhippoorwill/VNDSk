@@ -180,32 +180,145 @@ void walker(int *count, const struct instructionsList *list, const int listSize,
     }
 }
 
-void executor(struct vnState *currentState) {
+int executor(struct vnState *currentState) {
+    int outputPause = 0;
     int i = currentState->currentScriptPoint;
     switch (currentState->script[i].cmd) {
-        case BG:
+        case BG: {
             //load BG Image
+            struct splitArg *bgArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            splitArgIntoTwoOrThree(bgArg);
+            if (!strcmp(bgArg->A2, "")) {
+                printf("Background Image %sbackground/%s with %s frames\n", currentState->novelPath, bgArg->A1, "16");
+            } else {
+                printf("Background Image %sbackground/%s with %s frames\n", currentState->novelPath, bgArg->A1, bgArg->A2);
+            }
+            free(bgArg->A1);
+            free(bgArg);
             break;
+        }
 
-        case SI:
+        case SI: {
             //Put an image in the foreground
+            struct splitArg *siArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            splitArgIntoTwoOrThree(siArg);
+            printf("Foreground Image %sforeground/%s at x=%s and y=%s\n", currentState->novelPath, siArg->A1, siArg->A2, siArg->A3);
+            free(siArg->A1);
+            free(siArg);
             break;
+        }
 
-        case SO:
-            //Play a sound (Will probably not do anything for a while)
+        case SO: {
+            //Play a sound (Will probably not do anything for a while, currently debug text)
+            struct splitArg *soArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            splitArgIntoTwoOrThree(soArg);
+            if (!strcmp(soArg->A1, "~")) {
+                printf("Stop sound\n");
+            } else {
+                printf("Playing sound file %ssound/%s %s times\n", currentState->novelPath, soArg->A1, soArg->A2);
+            }
+            free(soArg->A1);
+            free(soArg);
             break;
+        }
 
-        case MU:
-            //Play some music (Will probably not do anything for a while)
+        case MU: {
+            //Play some music (Will probably not do anything for a while, currently debug text)
+            struct splitArg *muArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            if (!strcmp(muArg->A1, "~")) {
+                printf("Stop music\n");
+            } else {
+                printf("Playing music file %ssound/%s\n", currentState->novelPath, muArg->A1);
+            }
+            free(muArg->A1);
+            free(muArg);
             break;
+        }
 
-        case TE:
-            //ToDo next, probably, add some barebones text output
+        case TE: {
+            struct splitArg *text = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            if (currentState->script[i].match == -1 || currentState->script[i].match == -3) {
+                outputPause = 1;
+            }
+            if (currentState->script[i].match == -3 || currentState->script[i].match == -4) {
+                printf("\n");
+            } else {
+                printf("%s\n", text->A1);
+            }
+            free(text->A1);
+            free(text);
             break;
+        }
 
-        case CH:
+//        case CH:{
             //The dreaded choice function. Until we figure this out, I'll probably add some placeholder that just automatically selects 1.
+//            struct splitArg *choice = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+//
+//            break;
+//        }
+
+        case CH: {
+            struct splitArg *chArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+
+            int optionCount = 1;
+            for (char *p = chArg->A1; *p; p++) {
+                if (*p == '|') {
+                    optionCount++;
+                }
+            }
+
+            char **options = malloc(optionCount * sizeof(char *));
+            if (!options) {
+                perror("Funky RAM Stuff, choice options");
+                free(chArg->A1);
+                free(chArg);
+                break;
+            }
+
+            int k = 0;
+            char *start = chArg->A1;
+            while (1) {
+                options[k] = start;
+                k++;
+                char *bar = strchr(start, '|');
+                if (!bar) {
+                    break;
+                }
+                *bar = '\0';
+                start = bar + 1;
+            }
+
+            for (int n = 0; n < optionCount; n++) {
+                printf("%d) %s\n", n + 1, options[n]);
+            }
+
+            free(options);
+            free(chArg->A1);
+            free(chArg);
+
+            int pick = 0;
+            while (1) {
+                printf("Choose 1-%d: ", optionCount);
+                fflush(stdout);
+                char inputLine[64];
+                if (!fgets(inputLine, sizeof inputLine, stdin)) {
+                    printf("\n(no input, picking 1)\n");
+                    pick = 1;
+                    break;
+                }
+                char *end;
+                long n = strtol(inputLine, &end, 10);
+                if (end != inputLine && (*end == '\n' || *end == '\0') && n >= 1 && n <= optionCount) {
+                    pick = (int)n;
+                    break;
+                }
+                printf("Please enter a number from 1 to %d.\n", optionCount);
+            }
+            char pickStr[16];
+            snprintf(pickStr, sizeof pickStr, "%d", pick);
+            varSet("selected", pickStr, currentState->local);
             break;
+        }
 
         case SV: {
             struct splitArg *svArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
@@ -218,15 +331,42 @@ void executor(struct vnState *currentState) {
                 break;
             }
             if (!strcmp(svArg->A2, "=")) {
-                varSet(svArg->A1, svArg->A3, currentState->local);
+                char *cur3;
+                if (svArg->A3[0] != '"' && !isInt(svArg->A3)) {
+                    cur3 = varLookup(svArg->A3, currentState->local);
+                    if(!cur3) {
+                        cur3 = "0";
+                    }
+                } else {
+                    cur3 = svArg->A3;
+                }
+                varSet(svArg->A1, cur3, currentState->local);
             } else if (!strcmp(svArg->A2, "+")) {
-                varAdd(svArg->A1, svArg->A3, currentState->local);
+                char *cur3;
+                if (svArg->A3[0] != '"' && !isInt(svArg->A3)) {
+                    cur3 = varLookup(svArg->A3, currentState->local);
+                    if(!cur3) {
+                        cur3 = "0";
+                    }
+                } else {
+                    cur3 = svArg->A3;
+                }
+                varAdd(svArg->A1, cur3, currentState->local);
             } else if (!strcmp(svArg->A2, "-")) {
                 char *cur = varLookup(svArg->A1, currentState->local);
                 if(!cur) {
                     cur = "0";
                 }
-                if (!isInt(cur) || !isInt(svArg->A3)) {
+                char *cur3;
+                if (svArg->A3[0] != '"' && !isInt(svArg->A3)) {
+                    cur3 = varLookup(svArg->A3, currentState->local);
+                    if(!cur3) {
+                        cur3 = "0";
+                    }
+                } else {
+                    cur3 = svArg->A3;
+                }
+                if (!isInt(cur) || !isInt(cur3)) {
                     fprintf(stderr, "Can't subtract from a str, sorry.\n");
                 } else {
                     int subtractA3Int = strtol(svArg->A3, NULL, 10);
@@ -415,11 +555,13 @@ void executor(struct vnState *currentState) {
             break;
 
         case CT:
-            //Cleartext
+            //Cleartext (right now just terminal)
+            system("clear");
             break;
 
         case FCT:
-            //fullcleartext
+            //fullcleartext (right now just terminal)
+            system("clear");
             break;
 
         case IF: {
@@ -440,6 +582,12 @@ void executor(struct vnState *currentState) {
             }
             if (newA1) {
                 ifArg->A1 = newA1;
+            }
+            if (!newA1 && !isInt(ifArg->A1) && isInt(ifArg->A3)) {
+                ifArg->A1 = "0";
+            }
+            if (!newA1 && !isInt(ifArg->A3) && isInt(ifArg->A1)) {
+                ifArg->A1 = "0";
             }
             bool eval;
             if (!strcmp(ifArg->A2, "==")) {
@@ -511,5 +659,5 @@ void executor(struct vnState *currentState) {
     }
     i++;
     currentState->currentScriptPoint = i;
-
+    return outputPause;
 }
