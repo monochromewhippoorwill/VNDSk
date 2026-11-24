@@ -5,6 +5,7 @@
 #include <ctype.h>
 #include <stdbool.h>
 #include "vndskinfo.h"
+#include "gtkfuncs.h"
 
 struct splitArg {
     char *A1;
@@ -180,6 +181,20 @@ void walker(int *count, const struct instructionsList *list, const int listSize,
     }
 }
 
+void addToHistory(const char *line, struct vnHistory *history) {
+    if (history->count == history->capacity) {
+        free(history->lines[0]);
+        memmove(&history->lines[0], &history->lines[1], (history->capacity - 1) * sizeof(char *));
+        history->count -= 1;
+    }
+    history->lines[history->count] = strdup(line);
+    if (!history->lines[history->count]) {
+        perror("Funky RAM Stuff, add to History");
+        return;
+    }
+    history->count += 1;
+}
+
 int executor(struct vnState *currentState) {
     int outputPause = 0;
     int i = currentState->currentScriptPoint;
@@ -189,9 +204,9 @@ int executor(struct vnState *currentState) {
             struct splitArg *bgArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
             splitArgIntoTwoOrThree(bgArg);
             if (!strcmp(bgArg->A2, "")) {
-                printf("Background Image %sbackground/%s with %s frames\n", currentState->novelPath, bgArg->A1, "16");
+               fprintf(stderr,"Background Image %sbackground/%s with %s frames\n", currentState->novelPath, bgArg->A1, "16");
             } else {
-                printf("Background Image %sbackground/%s with %s frames\n", currentState->novelPath, bgArg->A1, bgArg->A2);
+               fprintf(stderr, "Background Image %sbackground/%s with %s frames\n", currentState->novelPath, bgArg->A1, bgArg->A2);
             }
             free(bgArg->A1);
             free(bgArg);
@@ -202,7 +217,7 @@ int executor(struct vnState *currentState) {
             //Put an image in the foreground
             struct splitArg *siArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
             splitArgIntoTwoOrThree(siArg);
-            printf("Foreground Image %sforeground/%s at x=%s and y=%s\n", currentState->novelPath, siArg->A1, siArg->A2, siArg->A3);
+           fprintf(stderr, "Foreground Image %sforeground/%s at x=%s and y=%s\n", currentState->novelPath, siArg->A1, siArg->A2, siArg->A3);
             free(siArg->A1);
             free(siArg);
             break;
@@ -213,9 +228,9 @@ int executor(struct vnState *currentState) {
             struct splitArg *soArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
             splitArgIntoTwoOrThree(soArg);
             if (!strcmp(soArg->A1, "~")) {
-                printf("Stop sound\n");
+               fprintf(stderr, "Stop sound\n");
             } else {
-                printf("Playing sound file %ssound/%s %s times\n", currentState->novelPath, soArg->A1, soArg->A2);
+               fprintf(stderr, "Playing sound file %ssound/%s %s times\n", currentState->novelPath, soArg->A1, soArg->A2);
             }
             free(soArg->A1);
             free(soArg);
@@ -226,9 +241,9 @@ int executor(struct vnState *currentState) {
             //Play some music (Will probably not do anything for a while, currently debug text)
             struct splitArg *muArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
             if (!strcmp(muArg->A1, "~")) {
-                printf("Stop music\n");
+               fprintf(stderr, "Stop music\n");
             } else {
-                printf("Playing music file %ssound/%s\n", currentState->novelPath, muArg->A1);
+               fprintf(stderr, "Playing music file %ssound/%s\n", currentState->novelPath, muArg->A1);
             }
             free(muArg->A1);
             free(muArg);
@@ -239,84 +254,54 @@ int executor(struct vnState *currentState) {
             struct splitArg *text = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
             if (currentState->script[i].match == -1 || currentState->script[i].match == -3) {
                 outputPause = 1;
+            } else {
+                outputPause = 2;
             }
             if (currentState->script[i].match == -3 || currentState->script[i].match == -4) {
-                printf("\n");
+                addToHistory("", currentState->history);
+                showText(currentState->history);
             } else {
-                printf("%s\n", text->A1);
+                addToHistory(text->A1, currentState->history);
+                showText(currentState->history);
             }
             free(text->A1);
             free(text);
             break;
         }
 
-//        case CH:{
-            //The dreaded choice function. Until we figure this out, I'll probably add some placeholder that just automatically selects 1.
-//            struct splitArg *choice = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
-//
-//            break;
-//        }
-
         case CH: {
+            outputPause = 3;
+
             struct splitArg *chArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
 
-            int optionCount = 1;
-            for (char *p = chArg->A1; *p; p++) {
-                if (*p == '|') {
-                    optionCount++;
-                }
+            int choices = 1;
+            char *searcher = strchr(chArg->A1, '|');
+            while(searcher != NULL) {
+                searcher++;
+                searcher = strchr(searcher, '|');
+                choices++;
+            }
+            char *choicePoints[choices];
+            int ii = 0;
+            choicePoints[ii] = chArg->A1;
+            searcher = strchr(chArg->A1, '|');
+            while(searcher != NULL) {
+                ii++;
+                searcher[0] = '\0';
+                searcher++;
+                choicePoints[ii] = searcher;
+                searcher = strchr(searcher, '|');
             }
 
-            char **options = malloc(optionCount * sizeof(char *));
-            if (!options) {
-                perror("Funky RAM Stuff, choice options");
-                free(chArg->A1);
-                free(chArg);
-                break;
-            }
+            struct vnHistory choiceList;
+            choiceList.lines = choicePoints;
+            choiceList.count = choices;
+            choiceList.capacity = choices;
 
-            int k = 0;
-            char *start = chArg->A1;
-            while (1) {
-                options[k] = start;
-                k++;
-                char *bar = strchr(start, '|');
-                if (!bar) {
-                    break;
-                }
-                *bar = '\0';
-                start = bar + 1;
-            }
+            showChoices(&choiceList);
 
-            for (int n = 0; n < optionCount; n++) {
-                printf("%d) %s\n", n + 1, options[n]);
-            }
-
-            free(options);
             free(chArg->A1);
             free(chArg);
-
-            int pick = 0;
-            while (1) {
-                printf("Choose 1-%d: ", optionCount);
-                fflush(stdout);
-                char inputLine[64];
-                if (!fgets(inputLine, sizeof inputLine, stdin)) {
-                    printf("\n(no input, picking 1)\n");
-                    pick = 1;
-                    break;
-                }
-                char *end;
-                long n = strtol(inputLine, &end, 10);
-                if (end != inputLine && (*end == '\n' || *end == '\0') && n >= 1 && n <= optionCount) {
-                    pick = (int)n;
-                    break;
-                }
-                printf("Please enter a number from 1 to %d.\n", optionCount);
-            }
-            char pickStr[16];
-            snprintf(pickStr, sizeof pickStr, "%d", pick);
-            varSet("selected", pickStr, currentState->local);
             break;
         }
 
@@ -469,7 +454,7 @@ int executor(struct vnState *currentState) {
                     newScriptSize += 1;
                     }
                 } else {
-                    fprintf(stderr, "Jump goto arg not found, ignoring.");
+                    fprintf(stderr, "Jump goto arg not found, ignoring.\n");
                 }
             }
             cleanInstructionsList(currentState->script, currentState->scriptSize);
@@ -555,13 +540,26 @@ int executor(struct vnState *currentState) {
             break;
 
         case CT:
-            //Cleartext (right now just terminal)
-            system("clear");
+            //Shouldn't ever happen, but JIC.
+            finishTyping();
+
+            addToHistory("\a", currentState->history);
+            gtk_label_set_text(GTK_LABEL(textLabel), "");
+
             break;
 
         case FCT:
-            //fullcleartext (right now just terminal)
-            system("clear");
+            //Shouldn't ever happen, but JIC.
+            finishTyping();
+
+            int ii = 0;
+            while (ii < currentState->history->count) {
+                free(currentState->history->lines[ii]);
+                ++ii;
+            }
+            currentState->history->count = 0;
+            gtk_label_set_text(GTK_LABEL(textLabel), "");
+
             break;
 
         case IF: {

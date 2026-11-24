@@ -4,6 +4,12 @@
 #include "scrinfo.h"
 #include "var.h"
 
+struct vnHistory {
+    char **lines;
+    int count;
+    int capacity;
+};
+
 struct vnState {
     struct instructionsList *script;
     int scriptSize;
@@ -13,7 +19,10 @@ struct vnState {
     int labelCount;
     struct varsTable *local;
     struct varsTable *global;
-    char *novelPath; // Probably of the for ./novels/[novel_name]/
+    char *novelPath; // Probably of the format ./novels/[novel_name]/
+    struct vnHistory *history;
 };
+
+extern struct vnState *novelState;
 
 #endif

@@ -82,7 +82,7 @@ struct varsTable *localTableInit(void) {
         return NULL;
     }
     outputList[0].var = strdup("selected");
-    outputList[0].val = strdup("0");
+    outputList[0].val = strdup("1");
     struct varsTable *outputTable = malloc(sizeof(struct varsTable));
     if (!outputTable || !outputList[0].var || !outputList[0].val) {
         perror("Funky RAM Stuff, initializing local table");
@@ -140,6 +140,7 @@ void varSet(const char *name, const char *value, struct varsTable *table) {
         }
         table->contents[table->count].var = newVar;
         table->contents[table->count].val = newVal;
+        fprintf(stderr, "var %s: %s\n", name, newVal);
         table->count += 1;
     } else {
         char *newVal = dupUnquoted(value);
@@ -147,6 +148,7 @@ void varSet(const char *name, const char *value, struct varsTable *table) {
             perror("Funky RAM Stuff, changing var val");
             return;
         }
+        fprintf(stderr, "var %s: %s -> %s\n", name, table->contents[thereAlreadyPosition].val, newVal);
         free(table->contents[thereAlreadyPosition].val);
         table->contents[thereAlreadyPosition].val = newVal;
     }
@@ -166,7 +168,8 @@ void varAdd(const char *name, const char *value, struct varsTable *table) {
         return;
     }
     if (!isInt(table->contents[thereAlreadyPosition].val) || !isInt(clean)) {
-        size_t newBuffer = strlen(table->contents[thereAlreadyPosition].val) + strlen(clean) + 1;
+        int oldBuffer = strlen(table->contents[thereAlreadyPosition].val);
+        size_t newBuffer = oldBuffer + strlen(clean) + 1;
         char *temp = realloc(table->contents[thereAlreadyPosition].val, newBuffer);
         if (!temp) {
             perror("Funky RAM Stuff, cat var val str");
@@ -175,6 +178,7 @@ void varAdd(const char *name, const char *value, struct varsTable *table) {
         }
         table->contents[thereAlreadyPosition].val = temp;
         strcat(table->contents[thereAlreadyPosition].val, clean);
+        fprintf(stderr, "var %s: %.*s -> %s\n", name, oldBuffer, table->contents[thereAlreadyPosition].val, table->contents[thereAlreadyPosition].val);
         free(clean);
         return;
     }
@@ -189,6 +193,7 @@ void varAdd(const char *name, const char *value, struct varsTable *table) {
         return;
     }
     snprintf(newVal, newBuffer, "%d", newValInt);
+    fprintf(stderr, "var %s: %s -> %s\n", name, table->contents[thereAlreadyPosition].val, newVal);
     free(table->contents[thereAlreadyPosition].val);
     table->contents[thereAlreadyPosition].val = newVal;
     free(clean);
