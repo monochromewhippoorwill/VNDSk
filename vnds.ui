@@ -1,0 +1,149 @@
+<interface>
+    <object class="GtkWindow" id="mainWindow">
+        <property name="title">L:A_N:application_ID:com.github.monochromewhippoorwill.vndskd</property>
+        <child>
+            <object class="GtkVBox" id="mainBox">
+                <child>
+                    <object class="GtkMenuBar" id="topMenu">
+                    <child>
+                        <object class="GtkMenuItem" id="menuFileButton">
+                            <property name="label">File</property>
+                            <child type="submenu">
+                                <object class="GtkMenu" id="fileMenu">
+                                    <child>
+                                        <object class="GtkMenuItem" id="fileOpenButton">
+                                            <property name="label">Open VN</property>
+                                        </object>
+                                    </child>
+
+                                    <child>
+                                        <object class="GtkMenuItem" id="fileSpecificButton">
+                                            <property name="label">Open VN Folder</property>
+                                        </object>
+                                    </child>
+
+                                    <child>
+                                        <object class="GtkMenuItem" id="fileResetButton">
+                                            <property name="label">Reset</property>
+                                        </object>
+                                    </child>
+
+
+                                    <child>
+                                        <object class="GtkMenuItem" id="fileFolderButton">
+                                            <property name="label">Change Default Novel Folder</property>
+                                        </object>
+                                    </child>
+
+                                    <child>
+                                        <object class="GtkMenuItem" id="fileSaveButton">
+                                            <property name="label">Convert Classic Saves</property>
+                                        </object>
+                                    </child>
+                                </object>
+                            </child>
+                        </object>
+                    </child>
+
+                    <child>
+                        <object class="GtkMenuItem" id="menuSaveButton">
+                            <property name="label">Save</property>
+
+                            <child type="submenu">
+                                <object class="GtkMenu" id="saveMenu">
+                                    <!-- Save slots will populated dynamically in C. Default format will be [1. {D&T}] with the D/T section customizable  -->
+                                </object>
+                            </child>
+                        </object>
+                    </child>
+
+
+                    <child>
+                        <object class="GtkMenuItem" id="menuLoadButton">
+                            <property name="label">Load</property>
+
+                            <child type="submenu">
+                                <object class="GtkMenu" id="loadMenu">
+                                    <!-- Save slots will populated dynamically in C. Default format will be [1. {D&T}] with the D/T section customizable  -->
+                                </object>
+                            </child>
+                        </object>
+                    </child>
+
+                    <child>
+                        <object class="GtkMenuItem" id="menuQuickSaveButton">
+                            <property name="label">Quick Save</property>
+                        </object>
+                    </child>
+
+                    <child>
+                        <object class="GtkMenuItem" id="menuQuickLoadButton">
+                            <property name="label">Quick Load</property>
+                        </object>
+                    </child>
+
+                    <child>
+                        <object class="GtkMenuItem" id="menuConfigButton">
+                            <property name="label">Config</property>
+                        </object>
+                    </child>
+                    </object>
+                    <packing>
+                        <property name="expand">False</property>
+                    </packing>
+                </child>
+
+                <child>
+                    <object class="GtkHBox" id="pictureBoxBox">
+                        <child>
+                            <object class="GtkEventBox" id="pictureBoxTap">
+                                <!-- Think I add this event box here because a good QoL feature is the ability to refresh the image on command. So, tap the image to refresh it, as it were. -->
+                                <property name="width_request">512</property>
+                                <property name="height_request">384</property>
+                                <child>
+                                    <object class="GtkFixed" id="pictureBox">
+
+                                    </object>
+                                </child>
+                            </object>
+                            <packing>
+                                <property name="expand">True</property>
+                                <property name="fill">False</property>
+                            </packing>
+                        </child>
+                    </object>
+                    <packing>
+                        <property name="expand">False</property>
+                    </packing>
+                </child>
+                <child>
+                    <object class="GtkHBox" id="textAndChoiceBox">
+                        <child>
+                            <object class="GtkEventBox" id="textBox">
+                                <child>
+                                    <object class="GtkLabel" id="text">
+                                        <property name="width_request">512</property>
+                                        <property name="wrap">True</property>
+                                    </object>
+                                </child>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkScrolledWindow" id="choiceWindow">
+                                <child>
+                                    <object class="GtkViewport" id="choicePort">
+                                        <child>
+                                            <object class="GtkVBox" id="choiceBox">
+                                                <property name="width_request">512</property>
+                                            </object>
+                                        </child>
+                                    </object>
+                                </child>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+            </object>
+        </child>
+    </object>
+</interface>
