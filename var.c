@@ -32,6 +32,9 @@ char *dupUnquoted(const char *qstr) {
 }
 
 void cleanVarList(struct varsTable *table) {
+    if (!table) {
+        return;
+    }
     int i = 0;
     while (i < table->count) {
         free(table->contents[i].var);

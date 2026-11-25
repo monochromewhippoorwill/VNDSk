@@ -121,7 +121,7 @@
                         <child>
                             <object class="GtkEventBox" id="textBox">
                                 <child>
-                                    <object class="GtkLabel" id="text">
+                                    <object class="GtkLabel" id="textLabel">
                                         <property name="width_request">512</property>
                                         <property name="wrap">True</property>
                                     </object>

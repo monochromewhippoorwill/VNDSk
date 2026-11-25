@@ -25,4 +25,6 @@ struct vnState {
 
 extern struct vnState *novelState;
 
+int executor(struct vnState *currentState);
+
 #endif

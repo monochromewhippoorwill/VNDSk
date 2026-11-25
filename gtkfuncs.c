@@ -5,6 +5,7 @@
 #include "vndskinfo.h"
 #include "gtkfuncs.h"
 #include "var.h"
+#include "bridge.h"
 
 struct typing {
     GtkLabel *label;
@@ -50,6 +51,7 @@ static gboolean typingTick(gpointer data) {
         g_free(typ->currentText);
         typ->currentText = NULL;
         typ->textPosition = NULL;
+        runScript(FALSE);
         return FALSE;
     }
     return TRUE;
@@ -180,6 +182,7 @@ static void choiceSelector(GtkWidget *choice, gpointer data) {
     gtk_widget_hide(choiceWindow);
     gtk_widget_show(textBox);
     printf("picked %d\n", number);
+    runScript(FALSE);
 }
 
 void showChoices(struct vnHistory *choices) {
@@ -192,10 +195,24 @@ void showChoices(struct vnHistory *choices) {
     int i = 0;
     while (i < choices->count) {
         GtkWidget *buttonChoice = gtk_button_new_with_label(choices->lines[i]);
+        GtkWidget *buttonLabel = gtk_bin_get_child(GTK_BIN(buttonChoice));
+        gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
         gtk_box_pack_start(GTK_BOX(choiceBox), buttonChoice, FALSE, FALSE, 3);
         g_signal_connect(buttonChoice, "clicked", G_CALLBACK(choiceSelector), GINT_TO_POINTER(i + 1));
         i++;
     }
     gtk_widget_hide(textBox);
     gtk_widget_show_all(choiceWindow);
+}
+
+gboolean textAreaPressed(GtkWidget *fizz, GdkEventButton *buzz, gpointer fizzbuzz) {
+    (void)fizz;
+    (void)buzz;
+    (void)fizzbuzz;
+    if (!novelState || !novelState->script) {
+        fprintf(stderr, "fizzbuzz\n");
+        return FALSE;
+    }
+    runScript(TRUE);
+    return TRUE;
 }

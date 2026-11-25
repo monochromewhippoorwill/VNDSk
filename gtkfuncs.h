@@ -3,12 +3,16 @@
 
 #include <gtk/gtk.h>
 
+//Full definition in vndskinfo.h
 struct vnHistory;
+
 void showText(struct vnHistory *history);
 void showChoices(struct vnHistory *choices);
 
 int isTyping(void);
 void finishTyping(void);
+
+gboolean textAreaPressed(GtkWidget *fizz, GdkEventButton *buzz, gpointer fizzbuzz)
 
 extern GtkWidget *topMenu;
 extern GtkWidget *mainWindow;
