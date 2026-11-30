@@ -423,3 +423,20 @@ void fileOpenButtonPressed(GtkWidget *button, gpointer data) {
     }
     gtk_widget_show_all(vnListWindow);
 }
+
+void resetButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    if (!novelState) {
+        fprintf(stderr, "Nothing to Reset\n");
+        return;
+    }
+    char *novelPath = strdup(novelState->novelPath);
+    if (!novelPath) {
+        perror("Funky RAM stuff resetting Novel");
+        return;
+    }
+    initNovel(novelPath);
+    free(novelPath);
+    return;
+}

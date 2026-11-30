@@ -14,6 +14,7 @@ int isTyping(void);
 void finishTyping(void);
 
 void fileOpenButtonPressed(GtkWidget *button, gpointer data);
+void resetButtonPressed(GtkWidget *button, gpointer data);
 
 void showImage(struct fullImage *outImage);
 
