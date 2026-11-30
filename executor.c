@@ -195,6 +195,16 @@ void addToHistory(const char *line, struct vnHistory *history) {
     history->count += 1;
 }
 
+void resetImage(struct fullImage *oldImage) {
+    int i = 0;
+    while (i < oldImage->count) {
+        free(oldImage->imageList[i].imagePath);
+        ++i;
+    }
+    oldImage->count = 0;
+    return;
+}
+
 int executor(struct vnState *currentState) {
     int outputPause = 0;
     int i = currentState->currentScriptPoint;
@@ -203,11 +213,22 @@ int executor(struct vnState *currentState) {
             //load BG Image
             struct splitArg *bgArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
             splitArgIntoTwoOrThree(bgArg);
+            resetImage(currentState->currentImage);
+            size_t imageBuffer = strlen(bgArg->A1);
+            size_t novelBuffer = strlen(currentState->novelPath);
+            char imagePath[novelBuffer + 11 + imageBuffer + 1];
+            snprintf(imagePath, sizeof(imagePath), "%sbackground/%s", currentState->novelPath, bgArg->A1);
+            currentState->currentImage->imageList[0].imagePath = strdup(imagePath);
             if (!strcmp(bgArg->A2, "")) {
-               fprintf(stderr,"Background Image %sbackground/%s with %s frames\n", currentState->novelPath, bgArg->A1, "16");
+                fprintf(stderr,"Background Image %sbackground/%s with %s frames\n", currentState->novelPath, bgArg->A1, "16");
+                currentState->currentImage->imageList[0].xPos = 16;
             } else {
-               fprintf(stderr, "Background Image %sbackground/%s with %s frames\n", currentState->novelPath, bgArg->A1, bgArg->A2);
+                fprintf(stderr, "Background Image %sbackground/%s with %s frames\n", currentState->novelPath, bgArg->A1, bgArg->A2);
+                currentState->currentImage->imageList[0].xPos = strtol(bgArg->A2, NULL, 10);
             }
+            currentState->currentImage->imageList[0].yPos = 0;
+            currentState->currentImage->count = 1;
+            showImage(currentState->currentImage);
             free(bgArg->A1);
             free(bgArg);
             break;
@@ -217,7 +238,32 @@ int executor(struct vnState *currentState) {
             //Put an image in the foreground
             struct splitArg *siArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
             splitArgIntoTwoOrThree(siArg);
-           fprintf(stderr, "Foreground Image %sforeground/%s at x=%s and y=%s\n", currentState->novelPath, siArg->A1, siArg->A2, siArg->A3);
+            if (currentState->currentImage->count == 0) {
+                currentState->currentImage->imageList[0].imagePath = NULL;
+                currentState->currentImage->count = 1;
+            } else if (currentState->currentImage->count == currentState->currentImage->capacity) {
+                //However you double capacity, idk, I'll ask Claude
+                int newCapacity = currentState->currentImage->capacity * 2;
+                struct rawImage *tempImage = realloc(currentState->currentImage->imageList, sizeof(struct rawImage) * newCapacity);
+                if (!tempImage) {
+                    perror("Funky RAM Stuff, Adding more sprite capacity");
+                    free(siArg->A1);
+                    free(siArg);
+                    break;
+                }
+                currentState->currentImage->imageList = tempImage;
+                currentState->currentImage->capacity = newCapacity;
+            }
+            size_t imageBuffer = strlen(siArg->A1);
+            size_t novelBuffer = strlen(currentState->novelPath);
+            char imagePath[novelBuffer + 11 + imageBuffer + 1];
+            snprintf(imagePath, sizeof(imagePath), "%sforeground/%s", currentState->novelPath, siArg->A1);
+            currentState->currentImage->imageList[currentState->currentImage->count].imagePath = strdup(imagePath);
+            currentState->currentImage->imageList[currentState->currentImage->count].xPos = strtol(siArg->A2, NULL, 10);
+            currentState->currentImage->imageList[currentState->currentImage->count].yPos = strtol(siArg->A3, NULL, 10);
+            currentState->currentImage->count++;
+            fprintf(stderr, "Foreground Image %sforeground/%s at x=%s and y=%s\n", currentState->novelPath, siArg->A1, siArg->A2, siArg->A3);
+            showImage(currentState->currentImage);
             free(siArg->A1);
             free(siArg);
             break;

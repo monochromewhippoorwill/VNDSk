@@ -4,6 +4,21 @@
 #include "scrinfo.h"
 #include "var.h"
 
+struct rawImage {
+    char *imagePath;
+    int xPos;
+    int yPos;
+};
+
+struct fullImage {
+    struct rawImage *imageList;
+    int count;
+    int capacity;
+    int imageScale;
+    int baseWidth;
+    int baseHeight;
+};
+
 struct vnHistory {
     char **lines;
     int count;
@@ -20,11 +35,16 @@ struct vnState {
     struct varsTable *local;
     struct varsTable *global;
     char *novelPath; // Probably of the format ./novels/[novel_name]/
+    struct fullImage *currentImage;
     struct vnHistory *history;
 };
 
 extern struct vnState *novelState;
 
 int executor(struct vnState *currentState);
+
+void resetImage(struct fullImage *oldImage);
+
+
 
 #endif

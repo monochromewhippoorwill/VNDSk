@@ -19,6 +19,7 @@
                                     <child>
                                         <object class="GtkMenuItem" id="fileSpecificButton">
                                             <property name="label">Open VN Folder</property>
+                                            <property name="sensitive">False</property>
                                         </object>
                                     </child>
 
@@ -32,12 +33,14 @@
                                     <child>
                                         <object class="GtkMenuItem" id="fileFolderButton">
                                             <property name="label">Change Default Novel Folder</property>
+                                            <property name="sensitive">False</property>
                                         </object>
                                     </child>
 
                                     <child>
                                         <object class="GtkMenuItem" id="fileSaveButton">
                                             <property name="label">Convert Classic Saves</property>
+                                            <property name="sensitive">False</property>
                                         </object>
                                     </child>
                                 </object>
@@ -127,18 +130,54 @@
                                     </object>
                                 </child>
                             </object>
+                            <packing>
+                                <property name="expand">True</property>
+                                <property name="fill">False</property>
+                            </packing>
                         </child>
                         <child>
                             <object class="GtkScrolledWindow" id="choiceWindow">
+                                <property name="hscrollbar_policy">never</property>
+                                <property name="vscrollbar_policy">automatic</property>
+                                <property name="width_request">512</property>
                                 <child>
                                     <object class="GtkViewport" id="choicePort">
                                         <child>
                                             <object class="GtkVBox" id="choiceBox">
-                                                <property name="width_request">512</property>
                                             </object>
                                         </child>
                                     </object>
                                 </child>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+            </object>
+        </child>
+    </object>
+    <object class="GtkWindow" id="vnListWindow">
+        <property name="title">L:D_N:dialog_M:dismissible_ID:com.github.monochromewhippoorwill.vndskd.vnlist</property>
+        <property name="modal">True</property>
+        <property name="resizable">False</property>
+        <child>
+            <object class="GtkVBox" id="vnListMainBox">
+                <child>
+                    <object class="GtkVBox" id="vnListOptions">
+                        <!-- Populate options dynamically based on what novels are in the default novel folder (changable in config). This will probably be done by finding each directory in the "novel/" folder and making each button the name of that directory. -->
+                    </object>
+                </child>
+                <child>
+                    <object class="GtkHBox" id="leftRightButtons">
+                        <child>
+                            <object class="GtkButton" id="vnListPreviousPageButton">
+                                <property name="label">&lt;&lt; Previous</property>
+                                <property name="sensitive">False</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="vnListNextPageButton">
+                                <property name="label">Next &gt;&gt;</property>
+                                <property name="sensitive">False</property>
                             </object>
                         </child>
                     </object>

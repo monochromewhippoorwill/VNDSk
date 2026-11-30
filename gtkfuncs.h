@@ -5,6 +5,7 @@
 
 //Full definition in vndskinfo.h
 struct vnHistory;
+struct fullImage;
 
 void showText(struct vnHistory *history);
 void showChoices(struct vnHistory *choices);
@@ -12,7 +13,11 @@ void showChoices(struct vnHistory *choices);
 int isTyping(void);
 void finishTyping(void);
 
-gboolean textAreaPressed(GtkWidget *fizz, GdkEventButton *buzz, gpointer fizzbuzz)
+void fileOpenButtonPressed(GtkWidget *button, gpointer data);
+
+void showImage(struct fullImage *outImage);
+
+gboolean textAreaPressed(GtkWidget *fizz, GdkEventButton *buzz, gpointer fizzbuzz);
 
 extern GtkWidget *topMenu;
 extern GtkWidget *mainWindow;
@@ -35,5 +40,10 @@ extern GtkWidget *loadMenu;
 extern GtkWidget *menuQuickSaveButton;
 extern GtkWidget *menuQuickLoadButton;
 extern GtkWidget *menuConfigButton;
+extern GtkWidget *vnListWindow;
+extern GtkWidget *vnListOptions;
+extern GtkWidget *vnListPreviousPageButton;
+extern GtkWidget *vnListNextPageButton;
+extern GtkWidget *pictureImage;
 
 #endif

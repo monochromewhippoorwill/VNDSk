@@ -23,6 +23,20 @@ struct fullHistory {
 
 static struct typing typingCurrent;
 
+static int nameCount = 0;
+
+static char *novelNames[256];
+
+static void novelSelector(GtkWidget *button, gpointer novelNumber);
+
+static void previousPager(GtkWidget *previous, gpointer page);
+
+static int compareStrings(const void *p2str1, const void *p2str2) {
+    const char *str1 = *(const char **)p2str1;
+    const char *str2 = *(const char **)p2str2;
+    return strcmp(str1, str2);
+}
+
 int isTyping(void) {
     return typingCurrent.id != 0;
 }
@@ -181,7 +195,7 @@ static void choiceSelector(GtkWidget *choice, gpointer data) {
     varSet("selected", option, novelState->local);
     gtk_widget_hide(choiceWindow);
     gtk_widget_show(textBox);
-    printf("picked %d\n", number);
+    fprintf(stderr, "picked %d\n", number);
     runScript(FALSE);
 }
 
@@ -196,7 +210,7 @@ void showChoices(struct vnHistory *choices) {
     while (i < choices->count) {
         GtkWidget *buttonChoice = gtk_button_new_with_label(choices->lines[i]);
         GtkWidget *buttonLabel = gtk_bin_get_child(GTK_BIN(buttonChoice));
-        gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
+        gtk_label_set_line_wrap(GTK_LABEL(buttonLabel), TRUE);
         gtk_box_pack_start(GTK_BOX(choiceBox), buttonChoice, FALSE, FALSE, 3);
         g_signal_connect(buttonChoice, "clicked", G_CALLBACK(choiceSelector), GINT_TO_POINTER(i + 1));
         i++;
@@ -215,4 +229,197 @@ gboolean textAreaPressed(GtkWidget *fizz, GdkEventButton *buzz, gpointer fizzbuz
     }
     runScript(TRUE);
     return TRUE;
+}
+
+void showImage(struct fullImage *outImage) {
+    int i = 0;
+    if (outImage->imageScale == 0) {
+        fprintf(stderr, "Can't have a foreground without any backgrounds, silly.\n");
+        return;
+    }
+    GError *error = NULL;
+    GdkPixbuf *unifiedImage = NULL;
+    while (i < outImage->count) {
+        if (i == 0) {
+            if (outImage->imageList[i].imagePath) {
+                unifiedImage = gdk_pixbuf_new_from_file(outImage->imageList[i].imagePath, &error);
+                if (error) {
+                    g_printerr("Error loading image: %s\n", error->message);
+                    g_error_free(error);
+                    error = NULL;
+                    unifiedImage = gdk_pixbuf_new(GDK_COLORSPACE_RGB, TRUE, 8, outImage->baseWidth, outImage->baseHeight);
+                    if (!unifiedImage) {
+                        fprintf(stderr, "Funky RAM stuf while making image\n");
+                        return;
+                    }
+                    gdk_pixbuf_fill(unifiedImage, 0xffffffff);
+                }
+            } else {
+                unifiedImage = gdk_pixbuf_new(GDK_COLORSPACE_RGB, TRUE, 8, outImage->baseWidth, outImage->baseHeight);
+                if (!unifiedImage) {
+                    fprintf(stderr, "Funky RAM stuf while making image\n");
+                    return;
+                }
+                gdk_pixbuf_fill(unifiedImage, 0xffffffff);
+            }
+        } else {
+            GdkPixbuf *sprite = gdk_pixbuf_new_from_file(outImage->imageList[i].imagePath, &error);
+            if (error) {
+                g_printerr("Error loading sprite: %s\n", error->message);
+                g_error_free(error);
+                error = NULL;
+            } else {
+                gdk_pixbuf_composite(sprite, unifiedImage, outImage->imageList[i].xPos, outImage->imageList[i].yPos, gdk_pixbuf_get_width(sprite), gdk_pixbuf_get_height(sprite), outImage->imageList[i].xPos, outImage->imageList[i].yPos, 1.0, 1.0, GDK_INTERP_NEAREST, 255);
+                g_object_unref(sprite);
+            }
+        }
+        i++;
+    }
+    GdkPixbuf *scaledImage;
+    if (outImage->imageScale > -1) {
+        scaledImage = gdk_pixbuf_scale_simple(unifiedImage, outImage->baseWidth * outImage->imageScale, outImage->baseHeight * outImage->imageScale, GDK_INTERP_NEAREST);
+    } else {
+        scaledImage = gdk_pixbuf_scale_simple(unifiedImage, outImage->baseWidth / (- outImage->imageScale), outImage->baseHeight / (- outImage->imageScale), GDK_INTERP_NEAREST);
+    }
+    gtk_image_set_from_pixbuf(GTK_IMAGE(pictureImage), scaledImage);
+    g_object_unref(scaledImage);
+    g_object_unref(unifiedImage);
+    //I want to eventually add a way for the image to fade in ala OnScripter, but nothing for now. It would have to check to see if it's *just* a background, then fade in based on the xPos of the bg.
+    return;
+}
+
+static void nextPager(GtkWidget *next, gpointer page) {
+    (void)next;
+    gtk_container_foreach(GTK_CONTAINER(vnListOptions), destroyChoice, NULL);
+    int newPage = GPOINTER_TO_INT(page) + 1;
+    int i = (newPage) * 4;
+    bool morePages = FALSE;
+    while (i < nameCount) {
+        if (i < (newPage + 1) * 4) {
+            GtkWidget *novelChoiceButton = gtk_button_new_with_label(novelNames[i]);
+            GtkWidget *novelButtonLabel = gtk_bin_get_child(GTK_BIN(novelChoiceButton));
+            gtk_label_set_line_wrap(GTK_LABEL(novelButtonLabel), TRUE);
+            gtk_box_pack_start(GTK_BOX(vnListOptions), novelChoiceButton, FALSE, FALSE, 3);
+            g_signal_connect(novelChoiceButton, "clicked", G_CALLBACK(novelSelector), GINT_TO_POINTER(i));
+            i++;
+        } else {
+            morePages = TRUE;
+            break;
+        }
+    }
+    g_signal_handlers_disconnect_by_data(vnListNextPageButton, page);
+    g_signal_handlers_disconnect_by_data(vnListPreviousPageButton, page);
+    g_signal_connect(vnListPreviousPageButton, "clicked", G_CALLBACK(previousPager), GINT_TO_POINTER(newPage));
+    gtk_widget_set_sensitive(GTK_WIDGET(vnListPreviousPageButton), TRUE);
+    if (morePages) {
+        g_signal_connect(vnListNextPageButton, "clicked", G_CALLBACK(nextPager), GINT_TO_POINTER(newPage));
+    } else {
+        gtk_widget_set_sensitive(GTK_WIDGET(vnListNextPageButton), FALSE);
+    }
+    gtk_widget_show_all(vnListOptions);
+    return;
+}
+
+static void previousPager(GtkWidget *previous, gpointer page) {
+    (void)previous;
+    gtk_container_foreach(GTK_CONTAINER(vnListOptions), destroyChoice, NULL);
+    int newPage = GPOINTER_TO_INT(page) - 1;
+    int i = (newPage) * 4;
+    bool morePages = (i != 0);
+    while (i < (newPage + 1) * 4) {
+        GtkWidget *novelChoiceButton = gtk_button_new_with_label(novelNames[i]);
+        GtkWidget *novelButtonLabel = gtk_bin_get_child(GTK_BIN(novelChoiceButton));
+        gtk_label_set_line_wrap(GTK_LABEL(novelButtonLabel), TRUE);
+        gtk_box_pack_start(GTK_BOX(vnListOptions), novelChoiceButton, FALSE, FALSE, 3);
+        g_signal_connect(novelChoiceButton, "clicked", G_CALLBACK(novelSelector), GINT_TO_POINTER(i));
+        i++;
+    }
+    g_signal_handlers_disconnect_by_data(vnListNextPageButton, page);
+    g_signal_handlers_disconnect_by_data(vnListPreviousPageButton, page);
+    g_signal_connect(vnListNextPageButton, "clicked", G_CALLBACK(nextPager), GINT_TO_POINTER(newPage));
+    gtk_widget_set_sensitive(GTK_WIDGET(vnListNextPageButton), TRUE);
+    if (morePages) {
+        g_signal_connect(vnListPreviousPageButton, "clicked", G_CALLBACK(previousPager), GINT_TO_POINTER(newPage));
+    } else {
+        gtk_widget_set_sensitive(GTK_WIDGET(vnListPreviousPageButton), FALSE);
+    }
+    gtk_widget_show_all(vnListOptions);
+    return;
+}
+
+
+static void novelSelector(GtkWidget *button, gpointer novelNumber) {
+    (void)button;
+    g_signal_handlers_disconnect_matched(GTK_WIDGET(vnListNextPageButton), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(nextPager), NULL);
+    g_signal_handlers_disconnect_matched(GTK_WIDGET(vnListPreviousPageButton), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(previousPager), NULL);
+    gtk_widget_set_sensitive(GTK_WIDGET(vnListNextPageButton), FALSE);
+    gtk_widget_set_sensitive(GTK_WIDGET(vnListPreviousPageButton), FALSE);
+    gtk_container_foreach(GTK_CONTAINER(vnListOptions), destroyChoice, NULL);
+    gtk_widget_hide(vnListWindow);
+
+    int novelIndex = GPOINTER_TO_INT(novelNumber);
+    size_t novelBuffer = strlen("./novel/");
+    const char *novelName = novelNames[novelIndex];
+    char novelNamePath[novelBuffer + strlen(novelName) + 2];
+    snprintf(novelNamePath, sizeof(novelNamePath), "./novel/%s/", novelName);
+    initNovel(novelNamePath);
+    while (nameCount) {
+        nameCount--;
+        free(novelNames[nameCount]);
+    }
+    return;
+}
+
+void fileOpenButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    while (nameCount) {
+        nameCount--;
+        free(novelNames[nameCount]);
+    }
+    g_signal_handlers_disconnect_matched(GTK_WIDGET(vnListNextPageButton), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(nextPager), NULL);
+    g_signal_handlers_disconnect_matched(GTK_WIDGET(vnListPreviousPageButton), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(previousPager), NULL);
+    gtk_container_foreach(GTK_CONTAINER(vnListOptions), destroyChoice, NULL);
+    GDir *novels = g_dir_open("./novel/", 0, NULL);
+    if (novels) {
+        const gchar *novelName = g_dir_read_name(novels);
+        size_t novelBuffer = strlen("./novel/");
+        while (novelName) {
+            char novelNamePath[novelBuffer + strlen(novelName) + 1];
+            snprintf(novelNamePath, sizeof(novelNamePath), "./novel/%s", novelName);
+            if(g_file_test(novelNamePath, G_FILE_TEST_IS_DIR) && nameCount < 256) {
+                novelNames[nameCount] = strdup(novelName);
+                nameCount++;
+            }
+            novelName = g_dir_read_name(novels);
+        }
+        g_dir_close(novels);
+    }
+    if (nameCount > 1) {
+        qsort(novelNames, nameCount, sizeof(char *), compareStrings);
+    }
+    gtk_widget_set_sensitive(GTK_WIDGET(vnListNextPageButton), FALSE);
+    gtk_widget_set_sensitive(GTK_WIDGET(vnListPreviousPageButton), FALSE);
+    if (nameCount > 0) {
+        int i = 0;
+        while (i < nameCount) {
+            if (i < 4) {
+                GtkWidget *novelChoiceButton = gtk_button_new_with_label(novelNames[i]);
+                GtkWidget *novelButtonLabel = gtk_bin_get_child(GTK_BIN(novelChoiceButton));
+                gtk_label_set_line_wrap(GTK_LABEL(novelButtonLabel), TRUE);
+                gtk_box_pack_start(GTK_BOX(vnListOptions), novelChoiceButton, FALSE, FALSE, 3);
+                g_signal_connect(novelChoiceButton, "clicked", G_CALLBACK(novelSelector), GINT_TO_POINTER(i));
+                i++;
+            } else {
+                gtk_widget_set_sensitive(GTK_WIDGET(vnListNextPageButton), TRUE);
+                g_signal_connect(vnListNextPageButton, "clicked", G_CALLBACK(nextPager), GINT_TO_POINTER(0));
+                break;
+            }
+        }
+    } else {
+        GtkWidget *noNovelLabel = gtk_label_new("I tried to think of a clever reference to a VN here regarding something empty, but couldn't think of any. If you have any suggestions, please email me at monochromewhippoorwill@gmail.com. Anyway, you don't have any VNs in the ./novel/ folder.");
+        gtk_label_set_line_wrap(GTK_LABEL(noNovelLabel), TRUE);
+        gtk_box_pack_start(GTK_BOX(vnListOptions), noNovelLabel, FALSE, FALSE, 3);
+    }
+    gtk_widget_show_all(vnListWindow);
 }
