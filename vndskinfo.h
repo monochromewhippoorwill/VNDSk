@@ -4,6 +4,8 @@
 #include "scrinfo.h"
 #include "var.h"
 
+#define VERSION_NUMBER 0.1
+
 struct rawImage {
     char *imagePath;
     int xPos;
@@ -45,6 +47,6 @@ int executor(struct vnState *currentState);
 
 void resetImage(struct fullImage *oldImage);
 
-
+void addToHistory(const char *line, struct vnHistory *history);
 
 #endif

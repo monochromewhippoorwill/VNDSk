@@ -7,6 +7,13 @@
 struct vnHistory;
 struct fullImage;
 
+struct saveLoadButtons {
+    char **labels;
+    int currentPage;
+};
+
+extern struct saveLoadButtons *saveLoadButtonLabels;
+
 void showText(struct vnHistory *history);
 void showChoices(struct vnHistory *choices);
 
@@ -15,10 +22,14 @@ void finishTyping(void);
 
 void fileOpenButtonPressed(GtkWidget *button, gpointer data);
 void resetButtonPressed(GtkWidget *button, gpointer data);
+void saveButtonPressed(GtkWidget *button, gpointer data);
+void loadButtonPressed(GtkWidget *button, gpointer data);
+void saveLoadButtonPager(struct saveLoadButtons *buttonLabels);
 
 void showImage(struct fullImage *outImage);
 
 gboolean textAreaPressed(GtkWidget *fizz, GdkEventButton *buzz, gpointer fizzbuzz);
+gboolean nextSaveLoadPageReleased (GtkWidget *button, GdkEventButton *clickTypeStruct, gpointer buttonStruct);
 
 extern GtkWidget *topMenu;
 extern GtkWidget *mainWindow;
@@ -46,5 +57,21 @@ extern GtkWidget *vnListOptions;
 extern GtkWidget *vnListPreviousPageButton;
 extern GtkWidget *vnListNextPageButton;
 extern GtkWidget *pictureImage;
+extern GtkWidget *saveButton1;
+extern GtkWidget *saveButton2;
+extern GtkWidget *saveButton3;
+extern GtkWidget *saveButton4;
+extern GtkWidget *saveButton5;
+extern GtkWidget *saveButtonNext;
+extern GtkWidget *saveButtonPrevious;
+extern GtkWidget *loadButton1;
+extern GtkWidget *loadButton2;
+extern GtkWidget *loadButton3;
+extern GtkWidget *loadButton4;
+extern GtkWidget *loadButton5;
+extern GtkWidget *loadButtonNext;
+extern GtkWidget *loadButtonPrevious;
+extern GtkWidget *saveEntryWindow;
+extern GtkWidget *saveLabelEntry;
 
 #endif

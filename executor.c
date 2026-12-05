@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include "vndskinfo.h"
 #include "gtkfuncs.h"
+#include "bridge.h"
 
 struct splitArg {
     char *A1;
@@ -123,7 +124,7 @@ void walker(int *count, const struct instructionsList *list, const int listSize,
             }
             ++i;
         }
-        i = *count + 1;
+        i = 0;
         while (i < listSize) {
             if (list[i].cmd == LB) {
                 int j = 0;
@@ -242,7 +243,6 @@ int executor(struct vnState *currentState) {
                 currentState->currentImage->imageList[0].imagePath = NULL;
                 currentState->currentImage->count = 1;
             } else if (currentState->currentImage->count == currentState->currentImage->capacity) {
-                //However you double capacity, idk, I'll ask Claude
                 int newCapacity = currentState->currentImage->capacity * 2;
                 struct rawImage *tempImage = realloc(currentState->currentImage->imageList, sizeof(struct rawImage) * newCapacity);
                 if (!tempImage) {
@@ -400,7 +400,7 @@ int executor(struct vnState *currentState) {
                 if (!isInt(cur) || !isInt(cur3)) {
                     fprintf(stderr, "Can't subtract from a str, sorry.\n");
                 } else {
-                    int subtractA3Int = strtol(svArg->A3, NULL, 10);
+                    int subtractA3Int = strtol(cur3, NULL, 10);
                     subtractA3Int = -subtractA3Int;
                     size_t newBuffer = snprintf(NULL, 0, "%d", subtractA3Int) + 1;
                     char *newA3 = malloc(newBuffer);
@@ -454,6 +454,7 @@ int executor(struct vnState *currentState) {
             } else {
                 fprintf(stderr, "Improper operation.\n");
             }
+            globalSaver(currentState->global);
             free(svArg->A1);
             free(svArg);
             break;
@@ -472,33 +473,21 @@ int executor(struct vnState *currentState) {
                 free(jpArg);
                 break;
             }
+            currentState->currentScriptPoint = -1;
             if (strlen(jpArg->A2) > 0) {
                 int i = 0;
                 int found = 0;
-                int foundMatch = -1;
+                int foundOffset = 0;
                 while (i < newScriptSize) {
                     if (newScript[i].cmd == LB && !strcmp(newScript[i].arg, jpArg->A2)) {
                         found = 1;
-                        foundMatch = newScript[i].match;
+                        foundOffset = i;
                         break;
                     }
                     ++i;
                 }
                 if (found) {
-                    struct instructionsList *bigList = realloc(newScript, (newScriptSize + 1) * sizeof(struct instructionsList));
-                    if (!bigList) {
-                        perror("Failed to initialize jump goto List, ignoring goto");
-                    } else {
-                        newScript = bigList;
-                        memmove(&newScript[1], &newScript[0], newScriptSize * sizeof(struct instructionsList));
-                        newScript[0].cmd = GT;
-                        newScript[0].match = foundMatch;
-                        newScript[0].arg = strdup(jpArg->A2);
-                        if (!newScript[0].arg) {
-                            perror("Failed to initialize jump goto List passed point of no return, goto might not work");
-                        }
-                    newScriptSize += 1;
-                    }
+                    currentState->currentScriptPoint = foundOffset - 1;
                 } else {
                     fprintf(stderr, "Jump goto arg not found, ignoring.\n");
                 }
@@ -506,8 +495,8 @@ int executor(struct vnState *currentState) {
             cleanInstructionsList(currentState->script, currentState->scriptSize);
             currentState->script = newScript;
             currentState->scriptSize = newScriptSize;
-            i = -1;
             free(currentState->scriptName);
+            i = currentState->currentScriptPoint;
             currentState->scriptName = strdup(jpArg->A1);
             free(currentState->labels);
             currentState->labels = labelInit(currentState->scriptSize);

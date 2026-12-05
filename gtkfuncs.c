@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include "vndskinfo.h"
 #include "gtkfuncs.h"
 #include "var.h"
@@ -20,6 +21,8 @@ struct fullHistory {
     char *text;
     char *lastLine;
 };
+
+struct saveLoadButtons *saveLoadButtonLabels;
 
 static struct typing typingCurrent;
 
@@ -275,6 +278,11 @@ void showImage(struct fullImage *outImage) {
         }
         i++;
     }
+    if (!unifiedImage) {
+        fprintf(stderr, "Nothing to show.\n");
+        gtk_image_clear(GTK_IMAGE(pictureImage));
+        return;
+    }
     GdkPixbuf *scaledImage;
     if (outImage->imageScale > -1) {
         scaledImage = gdk_pixbuf_scale_simple(unifiedImage, outImage->baseWidth * outImage->imageScale, outImage->baseHeight * outImage->imageScale, GDK_INTERP_NEAREST);
@@ -439,4 +447,187 @@ void resetButtonPressed(GtkWidget *button, gpointer data) {
     initNovel(novelPath);
     free(novelPath);
     return;
+}
+
+void saveButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    if (!novelState) {
+        return;
+    }
+    int buttonNum = GPOINTER_TO_INT(data);
+    if (!buttonNum) {
+        saveMaker(0, novelState, "");
+        return;
+    }
+
+    finishTyping();
+
+    if (saveLoadButtonLabels->labels[buttonNum - 1][0] != '\0') {
+        //make an "Are you sure?" dialog, then, if they hit no, return, otherwise continue
+    }
+
+    int charsRead = 0;
+    sscanf(saveLoadButtonLabels->labels[buttonNum - 1], "%*4d-%*2d-%*2d %*2d:%*2d:%*2d%n", &charsRead);
+    if((charsRead == 19 && saveLoadButtonLabels->labels[buttonNum - 1][19] == '\0') || saveLoadButtonLabels->labels[buttonNum - 1][0] == '\0') {
+        gtk_entry_set_text(GTK_ENTRY(saveLabelEntry), "");
+    } else {
+        gtk_entry_set_text(GTK_ENTRY(saveLabelEntry), saveLoadButtonLabels->labels[buttonNum - 1]);
+    }
+
+    gtk_window_set_transient_for(GTK_WINDOW(saveEntryWindow), GTK_WINDOW(mainWindow));
+    gtk_widget_show_all(saveEntryWindow);
+    if (gtk_dialog_run(GTK_DIALOG(saveEntryWindow)) != -3) {
+        gtk_widget_hide(saveEntryWindow);
+        if (saveLoadButtonLabels->labels[buttonNum - 1][0] == '\0') {
+            time_t now = time(NULL);
+            struct tm *local = localtime(&now);
+            char timeBuffer[24];
+
+            strftime(timeBuffer, sizeof(timeBuffer), "%Y-%m-%d %H:%M:%S", local);
+            saveMaker(buttonNum, novelState, timeBuffer);
+            char *tempLabel = strdup(timeBuffer);
+            if(!tempLabel) {
+                return; //(i.e. Just make the label empty)
+            }
+            free(saveLoadButtonLabels->labels[buttonNum - 1]);
+            saveLoadButtonLabels->labels[buttonNum - 1] = tempLabel;
+            saveLoadButtonPager(saveLoadButtonLabels);
+            return;
+        } else {
+            saveMaker(buttonNum, novelState, saveLoadButtonLabels->labels[buttonNum - 1]);
+            return;
+        }
+    }
+    gtk_widget_hide(saveEntryWindow);
+    char *saveLabel = strdup(gtk_entry_get_text(GTK_ENTRY(saveLabelEntry)));
+    if (!saveLabel) {
+        saveMaker(buttonNum, novelState, saveLoadButtonLabels->labels[buttonNum - 1]); //i.e. Don't change it.'
+        return;
+    }
+    if (saveLabel[0] == '\0') {
+        free(saveLabel);
+        time_t now = time(NULL);
+        struct tm *local = localtime(&now);
+        char timeBuffer[24];
+
+        strftime(timeBuffer, sizeof(timeBuffer), "%Y-%m-%d %H:%M:%S", local);
+        saveMaker(buttonNum, novelState, timeBuffer);
+        char *tempLabel = strdup(timeBuffer);
+        if(!tempLabel) {
+            return; //(i.e. Just make the label empty)
+        }
+        free(saveLoadButtonLabels->labels[buttonNum - 1]);
+        saveLoadButtonLabels->labels[buttonNum - 1] = tempLabel;
+        saveLoadButtonPager(saveLoadButtonLabels);
+        return;
+    }
+    saveMaker(buttonNum, novelState, saveLabel);
+    free(saveLoadButtonLabels->labels[buttonNum - 1]);
+    saveLoadButtonLabels->labels[buttonNum - 1] = saveLabel;
+    saveLoadButtonPager(saveLoadButtonLabels);
+    return;
+}
+
+void loadButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    if (!novelState) {
+        return;
+    }
+    int buttonNum = GPOINTER_TO_INT(data);
+    if (!buttonNum) {
+        saveLoader(0, novelState);
+        return;
+    }
+    saveLoader(buttonNum, novelState);
+    return;
+}
+
+void saveLoadButtonPager(struct saveLoadButtons *buttonLabels) {
+    g_signal_handlers_disconnect_matched(GTK_WIDGET(saveButton1), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(saveButtonPressed), NULL);
+    g_signal_handlers_disconnect_matched(GTK_WIDGET(saveButton2), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(saveButtonPressed), NULL);
+    g_signal_handlers_disconnect_matched(GTK_WIDGET(saveButton3), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(saveButtonPressed), NULL);
+    g_signal_handlers_disconnect_matched(GTK_WIDGET(saveButton4), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(saveButtonPressed), NULL);
+    g_signal_handlers_disconnect_matched(GTK_WIDGET(saveButton5), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(saveButtonPressed), NULL);
+    g_signal_handlers_disconnect_matched(GTK_WIDGET(loadButton1), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(loadButtonPressed), NULL);
+    g_signal_handlers_disconnect_matched(GTK_WIDGET(loadButton2), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(loadButtonPressed), NULL);
+    g_signal_handlers_disconnect_matched(GTK_WIDGET(loadButton3), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(loadButtonPressed), NULL);
+    g_signal_handlers_disconnect_matched(GTK_WIDGET(loadButton4), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(loadButtonPressed), NULL);
+    g_signal_handlers_disconnect_matched(GTK_WIDGET(loadButton5), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(loadButtonPressed), NULL);
+
+    gtk_widget_set_sensitive(GTK_WIDGET(loadButton1), FALSE);
+    gtk_widget_set_sensitive(GTK_WIDGET(loadButton2), FALSE);
+    gtk_widget_set_sensitive(GTK_WIDGET(loadButton3), FALSE);
+    gtk_widget_set_sensitive(GTK_WIDGET(loadButton4), FALSE);
+    gtk_widget_set_sensitive(GTK_WIDGET(loadButton5), FALSE);
+    if (buttonLabels->labels[(buttonLabels->currentPage * 5)][0] != '\0') {
+        gtk_widget_set_sensitive(GTK_WIDGET(loadButton1), TRUE);
+    }
+    if (buttonLabels->labels[(buttonLabels->currentPage * 5) + 1][0] != '\0') {
+        gtk_widget_set_sensitive(GTK_WIDGET(loadButton2), TRUE);
+    }
+    if (buttonLabels->labels[(buttonLabels->currentPage * 5) + 2][0] != '\0') {
+        gtk_widget_set_sensitive(GTK_WIDGET(loadButton3), TRUE);
+    }
+    if (buttonLabels->labels[(buttonLabels->currentPage * 5) + 3][0] != '\0') {
+        gtk_widget_set_sensitive(GTK_WIDGET(loadButton4), TRUE);
+    }
+    if (buttonLabels->labels[(buttonLabels->currentPage * 5) + 4][0] != '\0') {
+        gtk_widget_set_sensitive(GTK_WIDGET(loadButton5), TRUE);
+    }
+
+    char label1[106];
+    char label2[106];
+    char label3[106];
+    char label4[106];
+    char label5[106];
+    snprintf(label1, sizeof(label1), "%d. %s", (buttonLabels->currentPage * 5) + 1, buttonLabels->labels[(buttonLabels->currentPage * 5)]);
+    snprintf(label2, sizeof(label2), "%d. %s", (buttonLabels->currentPage * 5) + 2, buttonLabels->labels[(buttonLabels->currentPage * 5) + 1]);
+    snprintf(label3, sizeof(label3), "%d. %s", (buttonLabels->currentPage * 5) + 3, buttonLabels->labels[(buttonLabels->currentPage * 5) + 2]);
+    snprintf(label4, sizeof(label4), "%d. %s", (buttonLabels->currentPage * 5) + 4, buttonLabels->labels[(buttonLabels->currentPage * 5) + 3]);
+    snprintf(label5, sizeof(label5), "%d. %s", (buttonLabels->currentPage * 5) + 5, buttonLabels->labels[(buttonLabels->currentPage * 5) + 4]);
+
+    g_signal_connect(saveButton1, "activate", G_CALLBACK(saveButtonPressed), GINT_TO_POINTER((buttonLabels->currentPage * 5) + 1));
+    g_signal_connect(loadButton1, "activate", G_CALLBACK(loadButtonPressed), GINT_TO_POINTER((buttonLabels->currentPage * 5) + 1));
+    gtk_menu_item_set_label(GTK_MENU_ITEM(saveButton1), label1);
+    gtk_menu_item_set_label(GTK_MENU_ITEM(loadButton1), label1);
+    g_signal_connect(saveButton2, "activate", G_CALLBACK(saveButtonPressed), GINT_TO_POINTER((buttonLabels->currentPage * 5) + 2));
+    g_signal_connect(loadButton2, "activate", G_CALLBACK(loadButtonPressed), GINT_TO_POINTER((buttonLabels->currentPage * 5) + 2));
+    gtk_menu_item_set_label(GTK_MENU_ITEM(saveButton2), label2);
+    gtk_menu_item_set_label(GTK_MENU_ITEM(loadButton2), label2);
+    g_signal_connect(saveButton3, "activate", G_CALLBACK(saveButtonPressed), GINT_TO_POINTER((buttonLabels->currentPage * 5) + 3));
+    g_signal_connect(loadButton3, "activate", G_CALLBACK(loadButtonPressed), GINT_TO_POINTER((buttonLabels->currentPage * 5) + 3));
+    gtk_menu_item_set_label(GTK_MENU_ITEM(saveButton3), label3);
+    gtk_menu_item_set_label(GTK_MENU_ITEM(loadButton3), label3);
+    g_signal_connect(saveButton4, "activate", G_CALLBACK(saveButtonPressed), GINT_TO_POINTER((buttonLabels->currentPage * 5) + 4));
+    g_signal_connect(loadButton4, "activate", G_CALLBACK(loadButtonPressed), GINT_TO_POINTER((buttonLabels->currentPage * 5) + 4));
+    gtk_menu_item_set_label(GTK_MENU_ITEM(saveButton4), label4);
+    gtk_menu_item_set_label(GTK_MENU_ITEM(loadButton4), label4);
+    g_signal_connect(saveButton5, "activate", G_CALLBACK(saveButtonPressed), GINT_TO_POINTER((buttonLabels->currentPage * 5) + 5));
+    g_signal_connect(loadButton5, "activate", G_CALLBACK(loadButtonPressed), GINT_TO_POINTER((buttonLabels->currentPage * 5) + 5));
+    gtk_menu_item_set_label(GTK_MENU_ITEM(saveButton5), label5);
+    gtk_menu_item_set_label(GTK_MENU_ITEM(loadButton5), label5);
+
+    return;
+}
+
+gboolean nextSaveLoadPageReleased (GtkWidget *button, GdkEventButton *clickTypeStruct, gpointer buttonStruct) {
+    (void)buttonStruct;
+    if (clickTypeStruct->button == 1) {
+        if (button == saveButtonNext || button == loadButtonNext) {
+            if (saveLoadButtonLabels->currentPage == 19) {
+                saveLoadButtonLabels->currentPage = 0;
+            } else {
+                saveLoadButtonLabels->currentPage++;
+            }
+        } else if (button == saveButtonPrevious || button == loadButtonPrevious) {
+            if (saveLoadButtonLabels->currentPage == 0) {
+                saveLoadButtonLabels->currentPage = 19;
+            } else {
+                saveLoadButtonLabels->currentPage--;
+            }
+        }
+        saveLoadButtonPager(saveLoadButtonLabels);
+        return TRUE;
+    }
+    return FALSE;
 }

@@ -51,10 +51,44 @@
                     <child>
                         <object class="GtkMenuItem" id="menuSaveButton">
                             <property name="label">Save</property>
-
+                            <property name="sensitive">False</property>
                             <child type="submenu">
                                 <object class="GtkMenu" id="saveMenu">
-                                    <!-- Save slots will populated dynamically in C. Default format will be [1. {D&T}] with the D/T section customizable  -->
+                                    <child>
+                                        <object class="GtkMenuItem" id="saveButton1">
+                                            <property name="label">1.</property>
+                                        </object>
+                                    </child>
+                                    <child>
+                                        <object class="GtkMenuItem" id="saveButton2">
+                                            <property name="label">2.</property>
+                                        </object>
+                                    </child>
+                                    <child>
+                                        <object class="GtkMenuItem" id="saveButton3">
+                                            <property name="label">3.</property>
+                                        </object>
+                                    </child>
+                                    <child>
+                                        <object class="GtkMenuItem" id="saveButton4">
+                                            <property name="label">4.</property>
+                                        </object>
+                                    </child>
+                                    <child>
+                                        <object class="GtkMenuItem" id="saveButton5">
+                                            <property name="label">5.</property>
+                                        </object>
+                                    </child>
+                                    <child>
+                                        <object class="GtkMenuItem" id="saveButtonPrevious">
+                                            <property name="label">&lt;&lt; Previous</property>
+                                        </object>
+                                    </child>
+                                    <child>
+                                        <object class="GtkMenuItem" id="saveButtonNext">
+                                            <property name="label">Next &gt;&gt;</property>
+                                        </object>
+                                    </child>
                                 </object>
                             </child>
                         </object>
@@ -64,10 +98,50 @@
                     <child>
                         <object class="GtkMenuItem" id="menuLoadButton">
                             <property name="label">Load</property>
-
+                            <property name="sensitive">False</property>
                             <child type="submenu">
                                 <object class="GtkMenu" id="loadMenu">
-                                    <!-- Save slots will populated dynamically in C. Default format will be [1. {D&T}] with the D/T section customizable  -->
+                                    <child>
+                                        <object class="GtkMenuItem" id="loadButton1">
+                                            <property name="label">1.</property>
+                                            <property name="sensitive">False</property>
+                                        </object>
+                                    </child>
+
+                                    <child>
+                                        <object class="GtkMenuItem" id="loadButton2">
+                                            <property name="label">2.</property>
+                                            <property name="sensitive">False</property>
+                                        </object>
+                                    </child>
+                                    <child>
+                                        <object class="GtkMenuItem" id="loadButton3">
+                                            <property name="label">3.</property>
+                                            <property name="sensitive">False</property>
+                                        </object>
+                                    </child>
+                                    <child>
+                                        <object class="GtkMenuItem" id="loadButton4">
+                                            <property name="label">4.</property>
+                                            <property name="sensitive">False</property>
+                                        </object>
+                                    </child>
+                                    <child>
+                                        <object class="GtkMenuItem" id="loadButton5">
+                                            <property name="label">5.</property>
+                                            <property name="sensitive">False</property>
+                                        </object>
+                                    </child>
+                                    <child>
+                                        <object class="GtkMenuItem" id="loadButtonPrevious">
+                                            <property name="label">&lt;&lt; Previous</property>
+                                        </object>
+                                    </child>
+                                    <child>
+                                        <object class="GtkMenuItem" id="loadButtonNext">
+                                            <property name="label">Next &gt;&gt;</property>
+                                        </object>
+                                    </child>
                                 </object>
                             </child>
                         </object>
@@ -76,12 +150,14 @@
                     <child>
                         <object class="GtkMenuItem" id="menuQuickSaveButton">
                             <property name="label">Quick Save</property>
+                            <property name="sensitive">False</property>
                         </object>
                     </child>
 
                     <child>
                         <object class="GtkMenuItem" id="menuQuickLoadButton">
                             <property name="label">Quick Load</property>
+                            <property name="sensitive">False</property>
                         </object>
                     </child>
 
@@ -149,6 +225,10 @@
                                     </object>
                                 </child>
                             </object>
+                            <packing>
+                                <property name="expand">True</property>
+                                <property name="fill">False</property>
+                            </packing>
                         </child>
                     </object>
                 </child>
@@ -156,7 +236,7 @@
         </child>
     </object>
     <object class="GtkWindow" id="vnListWindow">
-        <property name="title">L:D_N:dialog_M:dismissible_ID:com.github.monochromewhippoorwill.vndskd.vnlist</property>
+        <property name="title">L:D_N:dialog_M:dismissable_ID:com.github.monochromewhippoorwill.vndskd.vnlist</property>
         <property name="modal">True</property>
         <property name="resizable">False</property>
         <child>
@@ -184,5 +264,37 @@
                 </child>
             </object>
         </child>
+    </object>
+    <object class="GtkDialog" id="saveEntryWindow">
+        <property name="title">L:D_N:dialog_M:dismissable_ID:com.github.monochromewhippoorwill.vndskd.saveentry_RKB</property>
+        <property name="modal">True</property>
+        <property name="resizable">False</property>
+        <child internal-child="vbox">
+            <object class="GtkVBox" id="saveEntryBox">
+                <child>
+                    <object class="GtkLabel" id="saveLabelMessage">
+                        <property name="label">Label the save file</property>
+                    </object>
+                </child>
+                <child>
+                    <object class="GtkEntry" id="saveLabelEntry">
+                        <property name="max-length">100</property>
+                        <property name="activates-default">True</property>
+                    </object>
+                </child>
+                <child internal-child="action_area">
+                    <object class="GtkHButtonBox" id="saveEntryActionArea">
+                        <child>
+                            <object class="GtkButton" id="saveEnterButton">
+                                <property name="label">Enter</property>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+            </object>
+        </child>
+        <action-widgets>
+            <action-widget response="-3" default="true">saveEnterButton</action-widget>
+        </action-widgets>
     </object>
 </interface>
