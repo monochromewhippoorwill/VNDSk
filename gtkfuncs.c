@@ -315,8 +315,8 @@ static void nextPager(GtkWidget *next, gpointer page) {
             break;
         }
     }
-    g_signal_handlers_disconnect_by_data(vnListNextPageButton, page);
-    g_signal_handlers_disconnect_by_data(vnListPreviousPageButton, page);
+    g_signal_handlers_disconnect_matched(vnListNextPageButton, G_SIGNAL_MATCH_DATA, 0, 0, NULL, NULL, page);
+    g_signal_handlers_disconnect_matched(vnListPreviousPageButton, G_SIGNAL_MATCH_DATA, 0, 0, NULL, NULL, page);
     g_signal_connect(vnListPreviousPageButton, "clicked", G_CALLBACK(previousPager), GINT_TO_POINTER(newPage));
     gtk_widget_set_sensitive(GTK_WIDGET(vnListPreviousPageButton), TRUE);
     if (morePages) {
@@ -342,8 +342,8 @@ static void previousPager(GtkWidget *previous, gpointer page) {
         g_signal_connect(novelChoiceButton, "clicked", G_CALLBACK(novelSelector), GINT_TO_POINTER(i));
         i++;
     }
-    g_signal_handlers_disconnect_by_data(vnListNextPageButton, page);
-    g_signal_handlers_disconnect_by_data(vnListPreviousPageButton, page);
+    g_signal_handlers_disconnect_matched(vnListNextPageButton, G_SIGNAL_MATCH_DATA, 0, 0, NULL, NULL, page);
+    g_signal_handlers_disconnect_matched(vnListPreviousPageButton, G_SIGNAL_MATCH_DATA, 0, 0, NULL, NULL, page);
     g_signal_connect(vnListNextPageButton, "clicked", G_CALLBACK(nextPager), GINT_TO_POINTER(newPage));
     gtk_widget_set_sensitive(GTK_WIDGET(vnListNextPageButton), TRUE);
     if (morePages) {
@@ -463,7 +463,13 @@ void saveButtonPressed(GtkWidget *button, gpointer data) {
     finishTyping();
 
     if (saveLoadButtonLabels->labels[buttonNum - 1][0] != '\0') {
-        //make an "Are you sure?" dialog, then, if they hit no, return, otherwise continue
+        gtk_window_set_transient_for(GTK_WINDOW(areYouSureWindow), GTK_WINDOW(mainWindow));
+        gtk_widget_show_all(areYouSureWindow);
+        if(gtk_dialog_run(GTK_DIALOG(areYouSureWindow)) != -8) {
+            gtk_widget_hide(areYouSureWindow);
+            return;
+        }
+        gtk_widget_hide(areYouSureWindow);
     }
 
     int charsRead = 0;
@@ -478,6 +484,7 @@ void saveButtonPressed(GtkWidget *button, gpointer data) {
     gtk_widget_show_all(saveEntryWindow);
     if (gtk_dialog_run(GTK_DIALOG(saveEntryWindow)) != -3) {
         gtk_widget_hide(saveEntryWindow);
+        system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndskd.");
         if (saveLoadButtonLabels->labels[buttonNum - 1][0] == '\0') {
             time_t now = time(NULL);
             struct tm *local = localtime(&now);
@@ -499,6 +506,7 @@ void saveButtonPressed(GtkWidget *button, gpointer data) {
         }
     }
     gtk_widget_hide(saveEntryWindow);
+    system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndskd");
     char *saveLabel = strdup(gtk_entry_get_text(GTK_ENTRY(saveLabelEntry)));
     if (!saveLabel) {
         saveMaker(buttonNum, novelState, saveLoadButtonLabels->labels[buttonNum - 1]); //i.e. Don't change it.'
@@ -629,5 +637,21 @@ gboolean nextSaveLoadPageReleased (GtkWidget *button, GdkEventButton *clickTypeS
         saveLoadButtonPager(saveLoadButtonLabels);
         return TRUE;
     }
+    return FALSE;
+}
+
+gboolean getKeyboard(GtkWidget *widget, GdkEventFocus *event, gpointer data) {
+    (void)data;
+    (void)widget;
+    (void)event;
+    system("lipc-set-prop -s com.lab126.keyboard open com.github.monochromewhippoorwill.vndskd:Abc:0");
+    return FALSE;
+}
+
+gboolean closeKeyboard(GtkWidget *widget, GdkEventFocus *event, gpointer data) {
+    (void)data;
+    (void)widget;
+    (void)event;
+    system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndskd:Abc:0");
     return FALSE;
 }

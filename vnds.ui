@@ -266,14 +266,15 @@
         </child>
     </object>
     <object class="GtkDialog" id="saveEntryWindow">
-        <property name="title">L:D_N:dialog_M:dismissable_ID:com.github.monochromewhippoorwill.vndskd.saveentry_RKB</property>
+        <property name="type-hint">normal</property>
+        <property name="title">L:D_N:dialog_M:dismissible_ID:com.github.monochromewhippoorwill.vndskd.saveentry</property>
         <property name="modal">True</property>
         <property name="resizable">False</property>
         <child internal-child="vbox">
             <object class="GtkVBox" id="saveEntryBox">
                 <child>
                     <object class="GtkLabel" id="saveLabelMessage">
-                        <property name="label">Label the save file</property>
+                        <property name="label">Label the save file, leave empty for current D/T</property>
                     </object>
                 </child>
                 <child>
@@ -295,6 +296,39 @@
         </child>
         <action-widgets>
             <action-widget response="-3" default="true">saveEnterButton</action-widget>
+        </action-widgets>
+    </object>
+    <object class="GtkDialog" id="areYouSureWindow">
+        <property name="type-hint">normal</property>
+        <property name="title">L:D_N:dialog_M:dismissable_ID:com.github.monochromewhippoorwill.vndskd.areyousure</property>
+        <property name="modal">True</property>
+        <property name="resizable">False</property>
+        <child internal-child="vbox">
+            <object class="GtkVBox" id="areYouSureBox">
+                <child>
+                    <object class="GtkLabel" id="areYouSureMessage">
+                        <property name="label">Are you sure you want to overwrite this save file?</property>
+                    </object>
+                </child>
+                <child internal-child="action_area">
+                    <object class="GtkHButtonBox" id="areYouSureArea">
+                        <child>
+                            <object class="GtkButton" id="sureButton">
+                                <property name="label">Yes</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="notSureButton">
+                                <property name="label">No</property>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+            </object>
+        </child>
+        <action-widgets>
+            <action-widget response="-8">sureButton</action-widget>
+            <action-widget response="-9" default="true">notSureButton</action-widget>
         </action-widgets>
     </object>
 </interface>

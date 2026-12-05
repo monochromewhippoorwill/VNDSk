@@ -30,6 +30,8 @@ void showImage(struct fullImage *outImage);
 
 gboolean textAreaPressed(GtkWidget *fizz, GdkEventButton *buzz, gpointer fizzbuzz);
 gboolean nextSaveLoadPageReleased (GtkWidget *button, GdkEventButton *clickTypeStruct, gpointer buttonStruct);
+gboolean getKeyboard(GtkWidget *widget, GdkEventFocus *event, gpointer data);
+gboolean closeKeyboard(GtkWidget *widget, GdkEventFocus *event, gpointer data);
 
 extern GtkWidget *topMenu;
 extern GtkWidget *mainWindow;
@@ -73,5 +75,6 @@ extern GtkWidget *loadButtonNext;
 extern GtkWidget *loadButtonPrevious;
 extern GtkWidget *saveEntryWindow;
 extern GtkWidget *saveLabelEntry;
+extern GtkWidget *areYouSureWindow;
 
 #endif

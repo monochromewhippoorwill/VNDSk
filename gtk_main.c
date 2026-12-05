@@ -44,6 +44,7 @@ GtkWidget *loadButtonNext;
 GtkWidget *loadButtonPrevious;
 GtkWidget *saveEntryWindow;
 GtkWidget *saveLabelEntry;
+GtkWidget *areYouSureWindow;
 
 int main(int argc, char *argv[]) {
     gtk_init(&argc, &argv);
@@ -126,9 +127,10 @@ int main(int argc, char *argv[]) {
     vnListPreviousPageButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "vnListPreviousPageButton"));
     vnListNextPageButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "vnListNextPageButton"));
 
-    //Save Entry Window
+    //Save Entry Stuff
     saveEntryWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "saveEntryWindow"));
     saveLabelEntry = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "saveLabelEntry"));
+    areYouSureWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "areYouSureWindow"));
 
     g_object_unref(vndsBuild);
     g_signal_connect(mainWindow, "destroy", G_CALLBACK(gtk_main_quit), NULL);
@@ -141,6 +143,15 @@ int main(int argc, char *argv[]) {
     g_signal_connect(loadButtonNext, "button-release-event", G_CALLBACK(nextSaveLoadPageReleased), NULL);
     g_signal_connect(saveButtonPrevious, "button-release-event", G_CALLBACK(nextSaveLoadPageReleased), NULL);
     g_signal_connect(loadButtonPrevious, "button-release-event", G_CALLBACK(nextSaveLoadPageReleased), NULL);
+    g_signal_connect(saveLabelEntry, "button-press-event", G_CALLBACK(getKeyboard), NULL);
+
+    GdkColor white;
+    gdk_color_parse("#ffffff", &white); // "white" also works
+    gtk_widget_modify_bg(textBox, GTK_STATE_NORMAL, &white);
+    gtk_widget_modify_bg(textLabel, GTK_STATE_NORMAL, &white);
+    gtk_widget_modify_bg(choiceWindow, GTK_STATE_NORMAL, &white);
+    gtk_widget_modify_bg(choiceBox, GTK_STATE_NORMAL, &white);
+
 
     gtk_widget_show_all(mainWindow);
     gtk_widget_hide(choiceWindow);
