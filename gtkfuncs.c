@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <glib.h>
 #include "vndskinfo.h"
 #include "gtkfuncs.h"
 #include "var.h"
@@ -272,7 +273,20 @@ void showImage(struct fullImage *outImage) {
                 g_error_free(error);
                 error = NULL;
             } else {
-                gdk_pixbuf_composite(sprite, unifiedImage, outImage->imageList[i].xPos, outImage->imageList[i].yPos, gdk_pixbuf_get_width(sprite), gdk_pixbuf_get_height(sprite), outImage->imageList[i].xPos, outImage->imageList[i].yPos, 1.0, 1.0, GDK_INTERP_NEAREST, 255);
+                int spriteWidth = gdk_pixbuf_get_width(sprite);
+                int spriteHeight = gdk_pixbuf_get_height(sprite);
+                int fullWidth = gdk_pixbuf_get_width(unifiedImage);
+                int fullHeight = gdk_pixbuf_get_height(unifiedImage);
+                int startX = MAX(0, outImage->imageList[i].xPos);
+                int startY = MAX(0, outImage->imageList[i].yPos);
+                int internalLength = MIN(outImage->imageList[i].xPos + spriteWidth - startX, fullWidth - startX);
+                int internalHeight = MIN(outImage->imageList[i].yPos + spriteHeight - startY, fullHeight - startY);
+                if (internalLength <= 0 || internalHeight <= 0) {
+                    g_object_unref(sprite);
+                    i++;
+                    continue;
+                }
+                gdk_pixbuf_composite(sprite, unifiedImage, startX, startY, internalLength, internalHeight, outImage->imageList[i].xPos, outImage->imageList[i].yPos, 1.0, 1.0, GDK_INTERP_NEAREST, 255);
                 g_object_unref(sprite);
             }
         }
@@ -464,6 +478,7 @@ void saveButtonPressed(GtkWidget *button, gpointer data) {
 
     if (saveLoadButtonLabels->labels[buttonNum - 1][0] != '\0') {
         gtk_window_set_transient_for(GTK_WINDOW(areYouSureWindow), GTK_WINDOW(mainWindow));
+        gtk_label_set_text(GTK_LABEL(areYouSureMessage), "Are you sure you want to overwrite this save file?");
         gtk_widget_show_all(areYouSureWindow);
         if(gtk_dialog_run(GTK_DIALOG(areYouSureWindow)) != -8) {
             gtk_widget_hide(areYouSureWindow);
@@ -534,6 +549,23 @@ void saveButtonPressed(GtkWidget *button, gpointer data) {
     saveLoadButtonLabels->labels[buttonNum - 1] = saveLabel;
     saveLoadButtonPager(saveLoadButtonLabels);
     return;
+}
+
+void quitButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+
+    finishTyping();
+    gtk_window_set_transient_for(GTK_WINDOW(areYouSureWindow), GTK_WINDOW(mainWindow));
+    gtk_label_set_text(GTK_LABEL(areYouSureMessage), "Are you sure you want to quit?");
+    gtk_widget_show_all(areYouSureWindow);
+    if(gtk_dialog_run(GTK_DIALOG(areYouSureWindow)) != -8) {
+        gtk_widget_hide(areYouSureWindow);
+        return;
+    }
+    gtk_widget_hide(areYouSureWindow);
+    gtk_widget_hide(mainWindow);
+    gtk_main_quit();
 }
 
 void loadButtonPressed(GtkWidget *button, gpointer data) {
@@ -640,10 +672,10 @@ gboolean nextSaveLoadPageReleased (GtkWidget *button, GdkEventButton *clickTypeS
     return FALSE;
 }
 
-gboolean getKeyboard(GtkWidget *widget, GdkEventFocus *event, gpointer data) {
+gboolean getKeyboard(GtkWidget *widget, GdkEventButton *button, gpointer data) {
     (void)data;
     (void)widget;
-    (void)event;
+    (void)button;
     system("lipc-set-prop -s com.lab126.keyboard open com.github.monochromewhippoorwill.vndskd:Abc:0");
     return FALSE;
 }

@@ -24,14 +24,16 @@ void fileOpenButtonPressed(GtkWidget *button, gpointer data);
 void resetButtonPressed(GtkWidget *button, gpointer data);
 void saveButtonPressed(GtkWidget *button, gpointer data);
 void loadButtonPressed(GtkWidget *button, gpointer data);
+void quitButtonPressed(GtkWidget *button, gpointer data);
 void saveLoadButtonPager(struct saveLoadButtons *buttonLabels);
 
 void showImage(struct fullImage *outImage);
 
 gboolean textAreaPressed(GtkWidget *fizz, GdkEventButton *buzz, gpointer fizzbuzz);
 gboolean nextSaveLoadPageReleased (GtkWidget *button, GdkEventButton *clickTypeStruct, gpointer buttonStruct);
-gboolean getKeyboard(GtkWidget *widget, GdkEventFocus *event, gpointer data);
+gboolean getKeyboard(GtkWidget *widget, GdkEventButton *event, gpointer data);
 gboolean closeKeyboard(GtkWidget *widget, GdkEventFocus *event, gpointer data);
+
 
 extern GtkWidget *topMenu;
 extern GtkWidget *mainWindow;
@@ -43,10 +45,9 @@ extern GtkWidget *choiceWindow;
 extern GtkWidget *choiceBox;
 extern GtkWidget *menuFileButton;
 extern GtkWidget *fileOpenButton;
-extern GtkWidget *fileSpecificButton;
 extern GtkWidget *fileResetButton;
 extern GtkWidget *fileFolderButton;
-extern GtkWidget *fileSaveButton;
+extern GtkWidget *quitButton;
 extern GtkWidget *menuSaveButton;
 extern GtkWidget *saveMenu;
 extern GtkWidget *menuLoadButton;
@@ -76,5 +77,6 @@ extern GtkWidget *loadButtonPrevious;
 extern GtkWidget *saveEntryWindow;
 extern GtkWidget *saveLabelEntry;
 extern GtkWidget *areYouSureWindow;
+extern GtkWidget *areYouSureMessage;
 
 #endif

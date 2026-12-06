@@ -13,10 +13,9 @@ GtkWidget *choiceWindow;
 GtkWidget *choiceBox;
 GtkWidget *menuFileButton;
 GtkWidget *fileOpenButton;
-GtkWidget *fileSpecificButton;
 GtkWidget *fileResetButton;
 GtkWidget *fileFolderButton;
-GtkWidget *fileSaveButton;
+GtkWidget *quitButton;
 GtkWidget *menuSaveButton;
 GtkWidget *saveMenu;
 GtkWidget *menuLoadButton;
@@ -45,6 +44,7 @@ GtkWidget *loadButtonPrevious;
 GtkWidget *saveEntryWindow;
 GtkWidget *saveLabelEntry;
 GtkWidget *areYouSureWindow;
+GtkWidget *areYouSureMessage;
 
 int main(int argc, char *argv[]) {
     gtk_init(&argc, &argv);
@@ -74,10 +74,9 @@ int main(int argc, char *argv[]) {
     //Menu Items
     menuFileButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "menuFileButton"));
     fileOpenButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fileOpenButton"));
-    fileSpecificButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fileSpecificButton"));
     fileResetButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fileResetButton"));
     fileFolderButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fileFolderButton"));
-    fileSaveButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fileSaveButton"));
+    quitButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "quitButton"));
     menuSaveButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "menuSaveButton"));
     saveMenu = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "saveMenu"));
     menuLoadButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "menuLoadButton"));
@@ -130,7 +129,10 @@ int main(int argc, char *argv[]) {
     //Save Entry Stuff
     saveEntryWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "saveEntryWindow"));
     saveLabelEntry = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "saveLabelEntry"));
+
+    //Are You Sure?
     areYouSureWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "areYouSureWindow"));
+    areYouSureMessage = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "areYouSureMessage"));
 
     g_object_unref(vndsBuild);
     g_signal_connect(mainWindow, "destroy", G_CALLBACK(gtk_main_quit), NULL);
@@ -144,6 +146,7 @@ int main(int argc, char *argv[]) {
     g_signal_connect(saveButtonPrevious, "button-release-event", G_CALLBACK(nextSaveLoadPageReleased), NULL);
     g_signal_connect(loadButtonPrevious, "button-release-event", G_CALLBACK(nextSaveLoadPageReleased), NULL);
     g_signal_connect(saveLabelEntry, "button-press-event", G_CALLBACK(getKeyboard), NULL);
+    g_signal_connect(quitButton, "activate", G_CALLBACK(quitButtonPressed), NULL);
 
     GdkColor white;
     gdk_color_parse("#ffffff", &white); // "white" also works

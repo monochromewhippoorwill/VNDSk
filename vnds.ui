@@ -1,6 +1,6 @@
 <interface>
     <object class="GtkWindow" id="mainWindow">
-        <property name="title">L:A_N:application_ID:com.github.monochromewhippoorwill.vndskd</property>
+        <property name="title">L:A_N:application_ID:com.github.monochromewhippoorwill.vndskd_PC:N</property>
         <child>
             <object class="GtkVBox" id="mainBox">
                 <child>
@@ -17,32 +17,29 @@
                                     </child>
 
                                     <child>
-                                        <object class="GtkMenuItem" id="fileSpecificButton">
-                                            <property name="label">Open VN Folder</property>
-                                            <property name="sensitive">False</property>
-                                        </object>
-                                    </child>
-
-                                    <child>
                                         <object class="GtkMenuItem" id="fileResetButton">
                                             <property name="label">Reset</property>
                                         </object>
                                     </child>
 
-
-                                    <child>
-                                        <object class="GtkMenuItem" id="fileFolderButton">
-                                            <property name="label">Change Default Novel Folder</property>
-                                            <property name="sensitive">False</property>
-                                        </object>
-                                    </child>
-
-                                    <child>
+ <!--                               <child>
                                         <object class="GtkMenuItem" id="fileSaveButton">
                                             <property name="label">Convert Classic Saves</property>
                                             <property name="sensitive">False</property>
                                         </object>
+                                    </child> -->
+                                    <child>
+                                        <object class="GtkSeparatorMenuItem" id="filler1">
+                                        </object>
                                     </child>
+
+
+                                    <child>
+                                        <object class="GtkMenuItem" id="quitButton">
+                                            <property name="label">Quit</property>
+                                        </object>
+                                    </child>
+
                                 </object>
                             </child>
                         </object>
@@ -164,6 +161,17 @@
                     <child>
                         <object class="GtkMenuItem" id="menuConfigButton">
                             <property name="label">Config</property>
+                            <property name="sensitive">False</property>
+                            <child type="submenu">
+                                <object class="GtkMenu" id="configMenu">
+                                    <child>
+                                        <object class="GtkMenuItem" id="fileFolderButton">
+                                            <property name="label">(TBA) Change Default Novel Folder</property>
+                                            <property name="sensitive">False</property>
+                                        </object>
+                                    </child>
+                                </object>
+                            </child>
                         </object>
                     </child>
                     </object>
@@ -267,7 +275,7 @@
     </object>
     <object class="GtkDialog" id="saveEntryWindow">
         <property name="type-hint">normal</property>
-        <property name="title">L:D_N:dialog_M:dismissible_ID:com.github.monochromewhippoorwill.vndskd.saveentry</property>
+        <property name="title">L:D_N:dialog_M:dismissible_ID:com.github.monochromewhippoorwill.vndskd.saveentry_RKB:1</property>
         <property name="modal">True</property>
         <property name="resizable">False</property>
         <child internal-child="vbox">
@@ -307,7 +315,7 @@
             <object class="GtkVBox" id="areYouSureBox">
                 <child>
                     <object class="GtkLabel" id="areYouSureMessage">
-                        <property name="label">Are you sure you want to overwrite this save file?</property>
+                        <property name="label">temp</property>
                     </object>
                 </child>
                 <child internal-child="action_area">
