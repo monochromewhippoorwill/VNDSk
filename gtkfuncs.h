@@ -25,11 +25,13 @@ void resetButtonPressed(GtkWidget *button, gpointer data);
 void saveButtonPressed(GtkWidget *button, gpointer data);
 void loadButtonPressed(GtkWidget *button, gpointer data);
 void quitButtonPressed(GtkWidget *button, gpointer data);
+void instantTextSetter(GtkWidget *toggle, gpointer data);
 void saveLoadButtonPager(struct saveLoadButtons *buttonLabels);
 
 void showImage(struct fullImage *outImage);
 
 gboolean textAreaPressed(GtkWidget *fizz, GdkEventButton *buzz, gpointer fizzbuzz);
+gboolean textAreaReleased(GtkWidget *dasher, GdkEventButton *dancer, gpointer prancer);
 gboolean nextSaveLoadPageReleased (GtkWidget *button, GdkEventButton *clickTypeStruct, gpointer buttonStruct);
 gboolean getKeyboard(GtkWidget *widget, GdkEventButton *event, gpointer data);
 gboolean closeKeyboard(GtkWidget *widget, GdkEventFocus *event, gpointer data);
@@ -55,6 +57,7 @@ extern GtkWidget *loadMenu;
 extern GtkWidget *menuQuickSaveButton;
 extern GtkWidget *menuQuickLoadButton;
 extern GtkWidget *menuConfigButton;
+extern GtkWidget *instantTextToggle;
 extern GtkWidget *vnListWindow;
 extern GtkWidget *vnListOptions;
 extern GtkWidget *vnListPreviousPageButton;

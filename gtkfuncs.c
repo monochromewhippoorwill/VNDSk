@@ -25,6 +25,10 @@ struct fullHistory {
 
 struct saveLoadButtons *saveLoadButtonLabels;
 
+static int holdID = 0;
+
+static bool instantText = FALSE;
+
 static struct typing typingCurrent;
 
 static int nameCount = 0;
@@ -119,7 +123,16 @@ void showText(struct vnHistory *history) {
     //I can't think of any scenario where this could happen, but just in case
     finishTyping();
 
-    struct fullHistory *historyTestText = makeHistory(history);
+    struct vnHistory newHistory;
+    newHistory.capacity = 50;
+    if (history->count < 50) {
+        newHistory.lines = history->lines;
+        newHistory.count = history->count;
+    } else {
+        newHistory.lines = history->lines + (history->count - 50);
+        newHistory.count = 50;
+    }
+    struct fullHistory *historyTestText = makeHistory(&newHistory);
     if (!historyTestText) {
         return;
     }
@@ -183,7 +196,30 @@ void showText(struct vnHistory *history) {
         typingCurrent.textPosition = NULL;
         return;
     }
+    if (holdID || instantText) {
+        strcpy(typingCurrent.textPosition, typingCurrent.position);
+        gtk_label_set_text(GTK_LABEL(typingCurrent.label), typingCurrent.currentText);
+        g_free(typingCurrent.currentText);
+        typingCurrent.currentText = NULL;
+        typingCurrent.textPosition = NULL;
+        return;
+    }
     typingCurrent.id = g_timeout_add(30, typingTick, &typingCurrent);
+}
+
+void instantTextSetter(GtkWidget *toggle, gpointer data) {
+    (void)data;
+    if (holdID) {
+        g_source_remove(holdID);
+        holdID = 0;
+    }
+    instantText = gtk_check_menu_item_get_active(GTK_CHECK_MENU_ITEM(toggle));
+    if (instantText) {
+        gtk_menu_item_set_label(GTK_MENU_ITEM(toggle), "Instant Text ON");
+    } else {
+        gtk_menu_item_set_label(GTK_MENU_ITEM(toggle), "Instant Text OFF");
+    }
+    return;
 }
 
 static void destroyChoice(GtkWidget *choice, gpointer data) {
@@ -215,6 +251,10 @@ void showChoices(struct vnHistory *choices) {
         GtkWidget *buttonChoice = gtk_button_new_with_label(choices->lines[i]);
         GtkWidget *buttonLabel = gtk_bin_get_child(GTK_BIN(buttonChoice));
         gtk_label_set_line_wrap(GTK_LABEL(buttonLabel), TRUE);
+        int choiceWidth;
+        gtk_widget_get_size_request(choiceWindow, &choiceWidth, NULL);
+        choiceWidth = abs(choiceWidth - 80);
+        gtk_widget_set_size_request(buttonLabel, choiceWidth, -1);
         gtk_box_pack_start(GTK_BOX(choiceBox), buttonChoice, FALSE, FALSE, 3);
         g_signal_connect(buttonChoice, "clicked", G_CALLBACK(choiceSelector), GINT_TO_POINTER(i + 1));
         i++;
@@ -223,15 +263,49 @@ void showChoices(struct vnHistory *choices) {
     gtk_widget_show_all(choiceWindow);
 }
 
+gboolean textAreaHeld(gpointer data) {
+    (void)data;
+    runScript(TRUE);
+    if (pauseInt == 3) {
+        holdID = 0;
+        return FALSE;
+    }
+    return TRUE;
+}
+
 gboolean textAreaPressed(GtkWidget *fizz, GdkEventButton *buzz, gpointer fizzbuzz) {
     (void)fizz;
-    (void)buzz;
     (void)fizzbuzz;
+//    char str[2];
+//    snprintf(str, sizeof(str), "%d", buzz->button);
+//    addToHistory(str, novelState->history);
     if (!novelState || !novelState->script) {
         fprintf(stderr, "fizzbuzz\n");
         return FALSE;
     }
-    runScript(TRUE);
+    if (holdID) {
+        g_source_remove(holdID);
+        holdID = 0;
+    }
+    if (buzz->button == 1 && buzz->type == GDK_BUTTON_PRESS) {
+        runScript(TRUE);
+    } else if ((buzz->button == 3 || buzz->button == 9) && !holdID) {
+        holdID = g_timeout_add(150, textAreaHeld, NULL);
+    }
+    return TRUE;
+}
+
+gboolean textAreaReleased(GtkWidget *dasher, GdkEventButton *dancer, gpointer prancer) {
+    (void)dasher;
+    (void)prancer;
+    if ((dancer->button == 3) && dancer->type == GDK_BUTTON_RELEASE && holdID) {
+//        char str[2];
+//        snprintf(str, sizeof(str), "%d", dancer->button);
+//        addToHistory(str, novelState->history);
+//        runScript(TRUE);
+        g_source_remove(holdID);
+        holdID = 0;
+    }
     return TRUE;
 }
 
@@ -369,7 +443,6 @@ static void previousPager(GtkWidget *previous, gpointer page) {
     return;
 }
 
-
 static void novelSelector(GtkWidget *button, gpointer novelNumber) {
     (void)button;
     g_signal_handlers_disconnect_matched(GTK_WIDGET(vnListNextPageButton), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(nextPager), NULL);
@@ -395,6 +468,10 @@ static void novelSelector(GtkWidget *button, gpointer novelNumber) {
 void fileOpenButtonPressed(GtkWidget *button, gpointer data) {
     (void)button;
     (void)data;
+    if (holdID) {
+        g_source_remove(holdID);
+        holdID = 0;
+    }
     while (nameCount) {
         nameCount--;
         free(novelNames[nameCount]);
@@ -449,6 +526,10 @@ void fileOpenButtonPressed(GtkWidget *button, gpointer data) {
 void resetButtonPressed(GtkWidget *button, gpointer data) {
     (void)button;
     (void)data;
+    if (holdID) {
+        g_source_remove(holdID);
+        holdID = 0;
+    }
     if (!novelState) {
         fprintf(stderr, "Nothing to Reset\n");
         return;
@@ -465,6 +546,10 @@ void resetButtonPressed(GtkWidget *button, gpointer data) {
 
 void saveButtonPressed(GtkWidget *button, gpointer data) {
     (void)button;
+    if (holdID) {
+        g_source_remove(holdID);
+        holdID = 0;
+    }
     if (!novelState) {
         return;
     }
@@ -499,7 +584,7 @@ void saveButtonPressed(GtkWidget *button, gpointer data) {
     gtk_widget_show_all(saveEntryWindow);
     if (gtk_dialog_run(GTK_DIALOG(saveEntryWindow)) != -3) {
         gtk_widget_hide(saveEntryWindow);
-        system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndskd.");
+        system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndsk.");
         if (saveLoadButtonLabels->labels[buttonNum - 1][0] == '\0') {
             time_t now = time(NULL);
             struct tm *local = localtime(&now);
@@ -521,7 +606,7 @@ void saveButtonPressed(GtkWidget *button, gpointer data) {
         }
     }
     gtk_widget_hide(saveEntryWindow);
-    system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndskd");
+    system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndsk");
     char *saveLabel = strdup(gtk_entry_get_text(GTK_ENTRY(saveLabelEntry)));
     if (!saveLabel) {
         saveMaker(buttonNum, novelState, saveLoadButtonLabels->labels[buttonNum - 1]); //i.e. Don't change it.'
@@ -555,6 +640,11 @@ void quitButtonPressed(GtkWidget *button, gpointer data) {
     (void)button;
     (void)data;
 
+    if (holdID) {
+        g_source_remove(holdID);
+        holdID = 0;
+    }
+
     finishTyping();
     gtk_window_set_transient_for(GTK_WINDOW(areYouSureWindow), GTK_WINDOW(mainWindow));
     gtk_label_set_text(GTK_LABEL(areYouSureMessage), "Are you sure you want to quit?");
@@ -572,6 +662,10 @@ void loadButtonPressed(GtkWidget *button, gpointer data) {
     (void)button;
     if (!novelState) {
         return;
+    }
+    if (holdID) {
+        g_source_remove(holdID);
+        holdID = 0;
     }
     int buttonNum = GPOINTER_TO_INT(data);
     if (!buttonNum) {
@@ -676,7 +770,7 @@ gboolean getKeyboard(GtkWidget *widget, GdkEventButton *button, gpointer data) {
     (void)data;
     (void)widget;
     (void)button;
-    system("lipc-set-prop -s com.lab126.keyboard open com.github.monochromewhippoorwill.vndskd:Abc:0");
+    system("lipc-set-prop -s com.lab126.keyboard open com.github.monochromewhippoorwill.vndsk:Abc:0");
     return FALSE;
 }
 
@@ -684,6 +778,6 @@ gboolean closeKeyboard(GtkWidget *widget, GdkEventFocus *event, gpointer data) {
     (void)data;
     (void)widget;
     (void)event;
-    system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndskd:Abc:0");
+    system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndsk:Abc:0");
     return FALSE;
 }

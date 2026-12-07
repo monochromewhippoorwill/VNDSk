@@ -1,13 +1,18 @@
 <interface>
     <object class="GtkWindow" id="mainWindow">
-        <property name="title">L:A_N:application_ID:com.github.monochromewhippoorwill.vndskd_PC:N</property>
+        <property name="title">L:A_N:application_ID:com.github.monochromewhippoorwill.vndsk_PC:N</property>
         <child>
             <object class="GtkVBox" id="mainBox">
                 <child>
                     <object class="GtkMenuBar" id="topMenu">
                     <child>
                         <object class="GtkMenuItem" id="menuFileButton">
-                            <property name="label">File</property>
+                            <child>
+                                <object class="GtkLabel" id="fileButtonLabel">
+                                    <property name="label">File</property>
+                                    <property name="xalign">0.5</property>
+                                </object>
+                            </child>
                             <child type="submenu">
                                 <object class="GtkMenu" id="fileMenu">
                                     <child>
@@ -47,8 +52,13 @@
 
                     <child>
                         <object class="GtkMenuItem" id="menuSaveButton">
-                            <property name="label">Save</property>
                             <property name="sensitive">False</property>
+                            <child>
+                                <object class="GtkLabel" id="saveButtonLabel">
+                                    <property name="label">Save</property>
+                                    <property name="xalign">0.5</property>
+                                </object>
+                            </child>
                             <child type="submenu">
                                 <object class="GtkMenu" id="saveMenu">
                                     <child>
@@ -94,8 +104,13 @@
 
                     <child>
                         <object class="GtkMenuItem" id="menuLoadButton">
-                            <property name="label">Load</property>
                             <property name="sensitive">False</property>
+                            <child>
+                                <object class="GtkLabel" id="loadButtonLabel">
+                                    <property name="label">Load</property>
+                                    <property name="xalign">0.5</property>
+                                </object>
+                            </child>
                             <child type="submenu">
                                 <object class="GtkMenu" id="loadMenu">
                                     <child>
@@ -146,28 +161,47 @@
 
                     <child>
                         <object class="GtkMenuItem" id="menuQuickSaveButton">
-                            <property name="label">Quick Save</property>
                             <property name="sensitive">False</property>
+                            <child>
+                                <object class="GtkLabel" id="qSaveButtonLabel">
+                                    <property name="label">Quick Save</property>
+                                    <property name="xalign">0.5</property>
+                                </object>
+                            </child>
                         </object>
                     </child>
 
                     <child>
                         <object class="GtkMenuItem" id="menuQuickLoadButton">
-                            <property name="label">Quick Load</property>
                             <property name="sensitive">False</property>
+                            <child>
+                                <object class="GtkLabel" id="qLoadButtonLabel">
+                                    <property name="label">Quick Load</property>
+                                    <property name="xalign">0.5</property>
+                                </object>
+                            </child>
                         </object>
                     </child>
 
                     <child>
                         <object class="GtkMenuItem" id="menuConfigButton">
-                            <property name="label">Config</property>
-                            <property name="sensitive">False</property>
+                            <child>
+                                <object class="GtkLabel" id="configButtonLabel">
+                                    <property name="label">Config</property>
+                                    <property name="xalign">0.5</property>
+                                </object>
+                            </child>
                             <child type="submenu">
                                 <object class="GtkMenu" id="configMenu">
                                     <child>
                                         <object class="GtkMenuItem" id="fileFolderButton">
                                             <property name="label">(TBA) Change Default Novel Folder</property>
                                             <property name="sensitive">False</property>
+                                        </object>
+                                    </child>
+                                    <child>
+                                        <object class="GtkCheckMenuItem" id="instantTextToggle">
+                                            <property name="label">Instant Text OFF</property>
                                         </object>
                                     </child>
                                 </object>

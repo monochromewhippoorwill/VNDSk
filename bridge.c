@@ -11,7 +11,7 @@
 
 GtkWidget *pictureImage;
 
-static int pauseInt = 0;
+int pauseInt = 0;
 
 struct vnState *novelState;
 

@@ -5,6 +5,8 @@
 
 struct vnState;
 
+extern int pauseInt;
+
 void runScript(bool isTap);
 
 int imageBox(int baseWidth, int baseHeight);

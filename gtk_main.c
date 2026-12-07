@@ -45,8 +45,12 @@ GtkWidget *saveEntryWindow;
 GtkWidget *saveLabelEntry;
 GtkWidget *areYouSureWindow;
 GtkWidget *areYouSureMessage;
+GtkWidget *instantTextToggle;
 
 int main(int argc, char *argv[]) {
+
+    fprintf(stderr, "PROGRAM BEGINS\n");
+
     gtk_init(&argc, &argv);
     GError *error = NULL;
 
@@ -70,6 +74,7 @@ int main(int argc, char *argv[]) {
     //Various Housekeeping
     gtk_misc_set_alignment(GTK_MISC(textLabel), 0.0, 0.0);
     g_signal_connect(textBox, "button-press-event", G_CALLBACK(textAreaPressed), NULL);
+    g_signal_connect(textBox, "button-release-event", G_CALLBACK(textAreaReleased), NULL);
 
     //Menu Items
     menuFileButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "menuFileButton"));
@@ -84,6 +89,7 @@ int main(int argc, char *argv[]) {
     menuQuickSaveButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "menuQuickSaveButton"));
     menuQuickLoadButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "menuQuickLoadButton"));
     menuConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "menuConfigButton"));
+    instantTextToggle = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "instantTextToggle"));
 
     //Save/Load buttons
     saveButton1 = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "saveButton1"));
@@ -107,6 +113,22 @@ int main(int argc, char *argv[]) {
         return 0;
     }
     int screenWidth = gdk_screen_get_width(screen);
+
+    #ifdef KINDLE_BUILD
+    GdkColor white;
+    gdk_color_parse("#ffffff", &white); // "white" also works
+    gtk_widget_modify_bg(textBox, GTK_STATE_NORMAL, &white);
+    gtk_widget_modify_bg(textLabel, GTK_STATE_NORMAL, &white);
+    gtk_widget_modify_bg(choiceWindow, GTK_STATE_NORMAL, &white);
+    gtk_widget_modify_bg(choiceBox, GTK_STATE_NORMAL, &white);
+    gtk_widget_set_size_request(menuFileButton, (screenWidth * 3) / 20, -1);
+    gtk_widget_set_size_request(menuSaveButton, (screenWidth * 3) / 20, -1);
+    gtk_widget_set_size_request(menuLoadButton, (screenWidth * 3) / 20, -1);
+    gtk_widget_set_size_request(menuQuickSaveButton, screenWidth / 5, -1);
+    gtk_widget_set_size_request(menuQuickLoadButton, screenWidth / 5, -1);
+    gtk_widget_set_size_request(menuConfigButton, (screenWidth * 3) / 20, -1);
+    #endif
+
     gtk_widget_set_size_request(saveMenu, (screenWidth * 13) / 20, -1);
     gtk_widget_set_size_request(loadMenu, (screenWidth * 13) / 20, -1);
     gtk_label_set_ellipsize(GTK_LABEL(gtk_bin_get_child(GTK_BIN(saveButton1))), PANGO_ELLIPSIZE_END);
@@ -138,6 +160,7 @@ int main(int argc, char *argv[]) {
     g_signal_connect(mainWindow, "destroy", G_CALLBACK(gtk_main_quit), NULL);
     g_signal_connect(fileOpenButton, "activate", G_CALLBACK(fileOpenButtonPressed), NULL);
     g_signal_connect(fileResetButton, "activate", G_CALLBACK(resetButtonPressed), NULL);
+    g_signal_connect(instantTextToggle, "toggled", G_CALLBACK(instantTextSetter), NULL);
     g_signal_connect(vnListWindow, "delete-event", G_CALLBACK(gtk_widget_hide_on_delete), NULL);
     g_signal_connect(menuQuickSaveButton, "activate", G_CALLBACK(saveButtonPressed), GINT_TO_POINTER(0));
     g_signal_connect(menuQuickLoadButton, "activate", G_CALLBACK(loadButtonPressed), GINT_TO_POINTER(0));
@@ -148,16 +171,10 @@ int main(int argc, char *argv[]) {
     g_signal_connect(saveLabelEntry, "button-press-event", G_CALLBACK(getKeyboard), NULL);
     g_signal_connect(quitButton, "activate", G_CALLBACK(quitButtonPressed), NULL);
 
-    GdkColor white;
-    gdk_color_parse("#ffffff", &white); // "white" also works
-    gtk_widget_modify_bg(textBox, GTK_STATE_NORMAL, &white);
-    gtk_widget_modify_bg(textLabel, GTK_STATE_NORMAL, &white);
-    gtk_widget_modify_bg(choiceWindow, GTK_STATE_NORMAL, &white);
-    gtk_widget_modify_bg(choiceBox, GTK_STATE_NORMAL, &white);
-
-
     gtk_widget_show_all(mainWindow);
     gtk_widget_hide(choiceWindow);
     gtk_main();
+
+    fprintf(stderr, "GTK ALL UP AND RUNNING\n");
 
 }
