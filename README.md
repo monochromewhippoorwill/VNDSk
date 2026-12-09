@@ -26,7 +26,7 @@ Since this program is a simple GTK application, all you need to get it up-and-ru
 
 2) Plug your Kindle into your computer and make sure that it is currently in file transfer mode.
 
-3) Unzip the archive, and put the contents (the `documents/` and `extensions/` folders) in your Kindle's `/mnt/us/` directory (The one with your `documents/` and `audible/` folders).
+3) Unzip the archive, and put the `documents/` and `extensions/` folders in your Kindle's `/mnt/us/` directory (The one with your `documents/` and `audible/` folders).
 
 4) Eject your Kindle from your computer and then unplug it.
 
