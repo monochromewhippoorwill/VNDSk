@@ -13,3 +13,4 @@ executable('vndsk',
   dependencies : gtk_dep)
 
 configure_file(input : 'vnds.ui', output : 'vnds.ui', copy : true)
+configure_file(input : 'VNDSk.sh', output : 'VNDSk.sh', copy : true)

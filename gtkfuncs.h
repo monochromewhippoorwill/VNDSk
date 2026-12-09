@@ -24,9 +24,13 @@ void fileOpenButtonPressed(GtkWidget *button, gpointer data);
 void resetButtonPressed(GtkWidget *button, gpointer data);
 void saveButtonPressed(GtkWidget *button, gpointer data);
 void loadButtonPressed(GtkWidget *button, gpointer data);
+void historyButtonPressed(GtkWidget *button, gpointer data);
 void quitButtonPressed(GtkWidget *button, gpointer data);
 void instantTextSetter(GtkWidget *toggle, gpointer data);
 void saveLoadButtonPager(struct saveLoadButtons *buttonLabels);
+void historyCloseButtonPressed(GtkWidget *button, gpointer data);
+void historyPageUpButtonClicked(GtkWidget *button, gpointer data);
+void historyPageDownButtonClicked(GtkWidget *button, gpointer data);
 
 void showImage(struct fullImage *outImage);
 
@@ -49,6 +53,7 @@ extern GtkWidget *menuFileButton;
 extern GtkWidget *fileOpenButton;
 extern GtkWidget *fileResetButton;
 extern GtkWidget *fileFolderButton;
+extern GtkWidget *fileHistoryButton;
 extern GtkWidget *quitButton;
 extern GtkWidget *menuSaveButton;
 extern GtkWidget *saveMenu;
@@ -81,5 +86,11 @@ extern GtkWidget *saveEntryWindow;
 extern GtkWidget *saveLabelEntry;
 extern GtkWidget *areYouSureWindow;
 extern GtkWidget *areYouSureMessage;
+extern GtkWidget *historyWindow;
+extern GtkWidget *historyScroll;
+extern GtkWidget *historyCloseButton;
+extern GtkWidget *historyTextView;
+extern GtkWidget *historyPageDownButton;
+extern GtkWidget *historyPageUpButton;
 
 #endif

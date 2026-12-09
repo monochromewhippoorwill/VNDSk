@@ -38,6 +38,16 @@
                                         </object>
                                     </child>
 
+                                    <child>
+                                        <object class="GtkMenuItem" id="fileHistoryButton">
+                                            <property name="label">History</property>
+                                        </object>
+                                    </child>
+
+                                    <child>
+                                        <object class="GtkSeparatorMenuItem" id="filler2">
+                                        </object>
+                                    </child>
 
                                     <child>
                                         <object class="GtkMenuItem" id="quitButton">
@@ -372,5 +382,47 @@
             <action-widget response="-8">sureButton</action-widget>
             <action-widget response="-9" default="true">notSureButton</action-widget>
         </action-widgets>
+    </object>
+    <object class="GtkWindow" id="historyWindow">
+        <property name="type-hint">normal</property>
+        <property name="title">L:D_N:dialog_M:dismissable_ID:com.github.monochromewhippoorwill.vndskd.history</property>
+        <property name="modal">True</property>
+        <property name="resizable">False</property>
+        <child>
+            <object class="GtkVBox" id="historyVBox">
+                <child>
+                    <object class="GtkScrolledWindow" id="historyScroll">
+                        <property name="hscrollbar-policy">never</property>
+                        <property name="vscrollbar-policy">automatic</property>
+                        <child>
+                            <object class="GtkTextView" id="historyTextView">
+                                <property name="wrap_mode">word-char</property>
+                                <property name="editable">False</property>
+                                <property name="cursor_visible">False</property>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+                <child>
+                    <object class="GtkHBox" id="historyButtonHBox">
+                        <child>
+                            <object class="GtkButton" id="historyPageUpButton">
+                                <property name="label">&lt;&lt; Page Up</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="historyPageDownButton">
+                                <property name="label">Page Down &gt;&gt;</property>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+                <child>
+                    <object class="GtkButton" id="historyCloseButton">
+                        <property name="label">Close</property>
+                    </object>
+                </child>
+            </object>
+        </child>
     </object>
 </interface>

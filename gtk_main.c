@@ -15,6 +15,7 @@ GtkWidget *menuFileButton;
 GtkWidget *fileOpenButton;
 GtkWidget *fileResetButton;
 GtkWidget *fileFolderButton;
+GtkWidget *fileHistoryButton;
 GtkWidget *quitButton;
 GtkWidget *menuSaveButton;
 GtkWidget *saveMenu;
@@ -45,7 +46,13 @@ GtkWidget *saveEntryWindow;
 GtkWidget *saveLabelEntry;
 GtkWidget *areYouSureWindow;
 GtkWidget *areYouSureMessage;
+GtkWidget *historyWindow;
+GtkWidget *historyScroll;
+GtkWidget *historyTextView;
+GtkWidget *historyCloseButton;
 GtkWidget *instantTextToggle;
+GtkWidget *historyPageDownButton;
+GtkWidget *historyPageUpButton;
 
 int main(int argc, char *argv[]) {
 
@@ -81,6 +88,7 @@ int main(int argc, char *argv[]) {
     fileOpenButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fileOpenButton"));
     fileResetButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fileResetButton"));
     fileFolderButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fileFolderButton"));
+    fileHistoryButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fileHistoryButton"));
     quitButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "quitButton"));
     menuSaveButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "menuSaveButton"));
     saveMenu = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "saveMenu"));
@@ -121,12 +129,12 @@ int main(int argc, char *argv[]) {
     gtk_widget_modify_bg(textLabel, GTK_STATE_NORMAL, &white);
     gtk_widget_modify_bg(choiceWindow, GTK_STATE_NORMAL, &white);
     gtk_widget_modify_bg(choiceBox, GTK_STATE_NORMAL, &white);
-    gtk_widget_set_size_request(menuFileButton, (screenWidth * 3) / 20, -1);
-    gtk_widget_set_size_request(menuSaveButton, (screenWidth * 3) / 20, -1);
-    gtk_widget_set_size_request(menuLoadButton, (screenWidth * 3) / 20, -1);
-    gtk_widget_set_size_request(menuQuickSaveButton, screenWidth / 5, -1);
-    gtk_widget_set_size_request(menuQuickLoadButton, screenWidth / 5, -1);
-    gtk_widget_set_size_request(menuConfigButton, (screenWidth * 3) / 20, -1);
+    gtk_widget_set_size_request(menuFileButton, (screenWidth * 7) / 50, -1);
+    gtk_widget_set_size_request(menuSaveButton, (screenWidth * 7) / 50, -1);
+    gtk_widget_set_size_request(menuLoadButton, (screenWidth * 7) / 50, -1);
+    gtk_widget_set_size_request(menuQuickSaveButton, (screenWidth * 11) / 50, -1);
+    gtk_widget_set_size_request(menuQuickLoadButton, (screenWidth * 11) / 50, -1);
+    gtk_widget_set_size_request(menuConfigButton, (screenWidth * 7) / 50, -1);
     #endif
 
     gtk_widget_set_size_request(saveMenu, (screenWidth * 13) / 20, -1);
@@ -156,12 +164,25 @@ int main(int argc, char *argv[]) {
     areYouSureWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "areYouSureWindow"));
     areYouSureMessage = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "areYouSureMessage"));
 
+    //History
+    historyWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "historyWindow"));
+    historyScroll = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "historyScroll"));
+    historyTextView = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "historyTextView"));
+    historyCloseButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "historyCloseButton"));
+    historyPageUpButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "historyPageUpButton"));
+    historyPageDownButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "historyPageDownButton"));
+
     g_object_unref(vndsBuild);
     g_signal_connect(mainWindow, "destroy", G_CALLBACK(gtk_main_quit), NULL);
     g_signal_connect(fileOpenButton, "activate", G_CALLBACK(fileOpenButtonPressed), NULL);
     g_signal_connect(fileResetButton, "activate", G_CALLBACK(resetButtonPressed), NULL);
+    g_signal_connect(fileHistoryButton, "activate", G_CALLBACK(historyButtonPressed), NULL);
     g_signal_connect(instantTextToggle, "toggled", G_CALLBACK(instantTextSetter), NULL);
     g_signal_connect(vnListWindow, "delete-event", G_CALLBACK(gtk_widget_hide_on_delete), NULL);
+    g_signal_connect(historyWindow, "delete-event", G_CALLBACK(gtk_widget_hide_on_delete), NULL);
+    g_signal_connect(historyCloseButton, "clicked", G_CALLBACK(historyCloseButtonPressed), NULL);
+    g_signal_connect(historyPageUpButton, "clicked", G_CALLBACK(historyPageUpButtonClicked), NULL);
+    g_signal_connect(historyPageDownButton, "clicked", G_CALLBACK(historyPageDownButtonClicked), NULL);
     g_signal_connect(menuQuickSaveButton, "activate", G_CALLBACK(saveButtonPressed), GINT_TO_POINTER(0));
     g_signal_connect(menuQuickLoadButton, "activate", G_CALLBACK(loadButtonPressed), GINT_TO_POINTER(0));
     g_signal_connect(saveButtonNext, "button-release-event", G_CALLBACK(nextSaveLoadPageReleased), NULL);

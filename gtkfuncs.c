@@ -544,6 +544,52 @@ void resetButtonPressed(GtkWidget *button, gpointer data) {
     return;
 }
 
+static gboolean reallyObnoxiousScrollerFunction(gpointer data) {
+    (void)data;
+    GtkTextMark *mark = gtk_text_buffer_get_insert(gtk_text_view_get_buffer(GTK_TEXT_VIEW(historyTextView)));
+    gtk_text_view_scroll_to_mark(GTK_TEXT_VIEW(historyTextView), mark, 0.0, FALSE, 0.0, 0.0);
+    return FALSE; // FALSE removes the idle handler so it only runs once
+}
+
+void historyButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+
+    finishTyping();
+
+    struct vnHistory newHistory;
+    newHistory.capacity = novelState->history->capacity;
+    newHistory.lines = novelState->history->lines;
+    newHistory.count = novelState->history->count;
+    struct fullHistory *historyTestText = makeHistory(&newHistory);
+    if (!historyTestText) {
+        return;
+    }
+    char *isAlarm = historyTestText->text;
+    while (isAlarm) {
+        isAlarm = strchr(isAlarm, '\a');
+        if (isAlarm) {
+            isAlarm[0] = ' ';
+        }
+    }
+    GtkTextBuffer *historyBuffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(historyTextView));
+    gtk_text_buffer_set_text(historyBuffer, historyTestText->text, -1);
+    GtkTextIter bottomOfTheBarrel;
+    gtk_text_buffer_get_end_iter(historyBuffer, &bottomOfTheBarrel);
+    gtk_text_buffer_place_cursor(historyBuffer, &bottomOfTheBarrel);
+    gtk_widget_set_size_request(historyScroll, pictureBoxTap->allocation.width, pictureBoxTap->allocation.height);
+    gtk_widget_show_all(historyWindow);
+    g_idle_add_full(G_PRIORITY_LOW, reallyObnoxiousScrollerFunction, NULL, NULL);
+    return;
+}
+
+void historyCloseButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    gtk_widget_hide(historyWindow);
+    return;
+}
+
 void saveButtonPressed(GtkWidget *button, gpointer data) {
     (void)button;
     if (holdID) {
@@ -584,7 +630,7 @@ void saveButtonPressed(GtkWidget *button, gpointer data) {
     gtk_widget_show_all(saveEntryWindow);
     if (gtk_dialog_run(GTK_DIALOG(saveEntryWindow)) != -3) {
         gtk_widget_hide(saveEntryWindow);
-        system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndsk.");
+        system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndsk");
         if (saveLoadButtonLabels->labels[buttonNum - 1][0] == '\0') {
             time_t now = time(NULL);
             struct tm *local = localtime(&now);
@@ -676,6 +722,22 @@ void loadButtonPressed(GtkWidget *button, gpointer data) {
     return;
 }
 
+void historyPageUpButtonClicked(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    GtkAdjustment *whatTheWindowLooksLike = gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(historyScroll));
+    gtk_adjustment_set_value(whatTheWindowLooksLike, MAX(whatTheWindowLooksLike->lower, whatTheWindowLooksLike->value - whatTheWindowLooksLike->page_size));
+    return;
+}
+
+void historyPageDownButtonClicked(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    GtkAdjustment *whatTheWindowLooksLike = gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(historyScroll));
+    gtk_adjustment_set_value(whatTheWindowLooksLike, MIN(whatTheWindowLooksLike->upper - whatTheWindowLooksLike->page_size, whatTheWindowLooksLike->value + whatTheWindowLooksLike->page_size));
+    return;
+}
+
 void saveLoadButtonPager(struct saveLoadButtons *buttonLabels) {
     g_signal_handlers_disconnect_matched(GTK_WIDGET(saveButton1), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(saveButtonPressed), NULL);
     g_signal_handlers_disconnect_matched(GTK_WIDGET(saveButton2), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(saveButtonPressed), NULL);
@@ -744,7 +806,7 @@ void saveLoadButtonPager(struct saveLoadButtons *buttonLabels) {
     return;
 }
 
-gboolean nextSaveLoadPageReleased (GtkWidget *button, GdkEventButton *clickTypeStruct, gpointer buttonStruct) {
+gboolean nextSaveLoadPageReleased(GtkWidget *button, GdkEventButton *clickTypeStruct, gpointer buttonStruct) {
     (void)buttonStruct;
     if (clickTypeStruct->button == 1) {
         if (button == saveButtonNext || button == loadButtonNext) {
