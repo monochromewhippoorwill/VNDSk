@@ -82,9 +82,9 @@ VNDSk-<release>.zip/
 │   │   ├── novel/
 │   │   ├── vndsk (The built application)
 │   │   └── vnds.ui (The copied .ui file)
-├── documents/
-│   └── VNDSk.sh (The copied .sh file)
-└── LICENSE (from source)
+│   │   └── LICENSE (from source)
+└──  documents/
+    └── VNDSk.sh (The copied .sh file)
 ```
 
 ## Known Limitations
