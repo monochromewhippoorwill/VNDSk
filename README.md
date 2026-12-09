@@ -112,6 +112,8 @@ NOTE: The .log file erases itself on every startup, to save on storage, so pleas
 
 ## License
 
+The VNDSk Source can be found at: https://github.com/monochromewhippoorwill/VNDSk
+
 VNDSk is released under the GNU General Public License, version 2 or later (GPL-2.0-or-later). The full text is in the `LICENSE` file.
 
 VNDSk uses GTK 2, which is distributed under its own license (the LGPL).
