@@ -4,4 +4,4 @@
 # DontUseFBInk
 
 cd /mnt/us/extensions/VNDSk
-./vndsk
+./vndsk 2> vndsk.log

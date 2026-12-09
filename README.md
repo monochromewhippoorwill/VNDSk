@@ -73,7 +73,7 @@ meson compile -C builddir_<target>
 ```
 (Where `<target>` is your kindle architecture and `<meson_crosscompile_path>` is the path given at the end of the SDK setup).
 
-The builder only makes the application and a copies of vnds.ui and VNDSk.sh, to properly make a release .zip, put them in an archive of the following structure:
+The builder only makes the application and copies of `vnds.ui` and `VNDSk.sh`, to properly make a release .zip, put them in an archive of the following structure:
 
 ```text
 VNDSk-<release>.zip/
@@ -83,8 +83,8 @@ VNDSk-<release>.zip/
 │   │   ├── vndsk (The built application)
 │   │   └── vnds.ui (The copied .ui file)
 ├── documents/
-│   └── VNDSk.sh
-└── LICENSE
+│   └── VNDSk.sh (The copied .sh file)
+└── LICENSE (from source)
 ```
 
 ## Known Limitations
@@ -106,7 +106,9 @@ Email me at monochromewhippoorwill@gmail.com. To help me track it down, please i
 - Which release you used (kindle_pw2 or kindlehf)
 - The name of the novel you were playing
 - What was on screen when the problem happened, and what you did just before it
-- The vndsk.log file found in the `VNDSk/` directory
+- The `vndsk.log` file found in the `VNDSk/` directory
+
+NOTE: The .log file erases itself on every startup, to save on storage, so please make sure to make a copy to send *as soon as you see unknown behaviour*.
 
 ## License
 
