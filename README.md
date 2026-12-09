@@ -15,7 +15,7 @@ It should be noted that, while the original VNDS project has been unmaintained f
 
 Since this program is a simple GTK application, all you need to get it up-and-running is:
 
-- A Jailbroken Kindle running a kindle_pw2 or kindlehf architecture. [See here](https://kindlemodding.org/) for more details on how to do that. (Note that I am not affiliated with the Kindle Modding devs.)
+- A Jailbroken Kindle running a kindlepw2 or kindlehf architecture. [See here](https://kindlemodding.org/) for more details on how to do that. (Note that I am not affiliated with the Kindle Modding devs.)
 - A way to extract .zip files
 - A way to get the files onto your Kindle
 - Preferably, a VNDS novel. I can't link any here, but if you're interested in making your own [this](https://web.archive.org/web/20140409063801/http://digital-haze.net/vndswiki/index.php?title=Category:Tutorials) is the resource I used for making VNDSk and the example VN (COMING SOON).
@@ -32,7 +32,7 @@ Since this program is a simple GTK application, all you need to get it up-and-ru
 
 5) Open the scriptlet VNDSk that has appeared on your Kindle's home screen.
 
-VNDSk currently *only* has releases for kindle_pw2 and kindlehf architectures, as that is all I have to test on. If you have a Kindle running an older firmware, though, and are interested, you can try following the build instructions below. 
+VNDSk currently *only* has releases for kindlepw2 and kindlehf architectures, as that is all I have to test on. If you have a Kindle running an older firmware, though, and are interested, you can try following the build instructions below. 
 
 ## How to play a Visual Novel in VNDSk
 
