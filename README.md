@@ -73,16 +73,18 @@ meson compile -C builddir_<target>
 ```
 (Where `<target>` is your kindle architecture and `<meson_crosscompile_path>` is the path given at the end of the SDK setup).
 
-The builder only makes the application and a copies of vndsk.ui and VNDSk.sh, to properly make a release .zip, put them in an archive of the following structure:
+The builder only makes the application and a copies of vnds.ui and VNDSk.sh, to properly make a release .zip, put them in an archive of the following structure:
 
 ```text
 VNDSk-<release>.zip/
 ├── extensions/
-│   ├── novel/
-│   ├── vndsk (The built application)
-│   └── vndsk.ui (The copied .ui file)
-└── documents/
-    └── VNDSk.sh
+│   ├── VNDSk/
+│   │   ├── novel/
+│   │   ├── vndsk (The built application)
+│   │   └── vnds.ui (The copied .ui file)
+├── documents/
+│   └── VNDSk.sh
+└── LICENSE
 ```
 
 ## Known Limitations
