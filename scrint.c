@@ -106,7 +106,7 @@ static int interpret_line(const char *fun, const char *arg, struct instructionsL
                 instList->cmd = LB;
                 instList->match = instList[c - currentListPoint].match;
                 instList->arg = strdup(arg);
-                return 1;
+                break;
             }
             if (instList[c - currentListPoint].match > currentMaxMatch) {
                 currentMaxMatch = instList[c - currentListPoint].match;
@@ -124,7 +124,7 @@ static int interpret_line(const char *fun, const char *arg, struct instructionsL
                 instList->cmd = GT;
                 instList->match = instList[c - currentListPoint].match;
                 instList->arg = strdup(arg);
-                return 1;
+                break;
             }
             if (instList[c - currentListPoint].match > currentMaxMatch) {
                 currentMaxMatch = instList[c - currentListPoint].match;
@@ -179,6 +179,10 @@ static int interpret_line(const char *fun, const char *arg, struct instructionsL
         instList->arg = strdup("main.scr");
     } else {
         //Probably print an error in the text part of the kindle screen, then move on. Just return for now.
+        return 0;
+    }
+    if (!instList->arg) {
+        perror("Failed to copy argument");
         return 0;
     }
     return 1;
