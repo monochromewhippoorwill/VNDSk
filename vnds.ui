@@ -41,6 +41,7 @@
                                     <child>
                                         <object class="GtkMenuItem" id="fileHistoryButton">
                                             <property name="label">History</property>
+                                            <property name="sensitive">False</property>
                                         </object>
                                     </child>
 

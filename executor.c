@@ -18,6 +18,9 @@ struct splitArg *copyArg(const char *arg, const struct varsTable *localTable, co
     size_t arglen = strlen(arg);
     char newArg[MAX_LINE * 4];
     struct splitArg *OutArg = malloc(sizeof(struct splitArg));
+    if (!OutArg) {
+        return NULL;
+    }
     size_t i = 0;
     int j = 0;
     while (i < arglen) {
@@ -78,6 +81,10 @@ struct splitArg *copyArg(const char *arg, const struct varsTable *localTable, co
     }
     newArg[j] = '\0';
     OutArg->A1 = strdup(newArg);
+    if (!OutArg->A1) {
+        free(OutArg);
+        return NULL;
+    }
     OutArg->A2 = OutArg->A1 + strlen(newArg);
     OutArg->A3 = OutArg->A1 + strlen(newArg);
     return OutArg;
@@ -213,6 +220,10 @@ int executor(struct vnState *currentState) {
         case BG: {
             //load BG Image
             struct splitArg *bgArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            if (!bgArg) {
+                perror("Funky RAM Stuff, Checking BG args");
+                break;
+            }
             splitArgIntoTwoOrThree(bgArg);
             resetImage(currentState->currentImage);
             size_t imageBuffer = strlen(bgArg->A1);
@@ -220,6 +231,12 @@ int executor(struct vnState *currentState) {
             char imagePath[novelBuffer + 11 + imageBuffer + 1];
             snprintf(imagePath, sizeof(imagePath), "%sbackground/%s", currentState->novelPath, bgArg->A1);
             currentState->currentImage->imageList[0].imagePath = strdup(imagePath);
+            if (!currentState->currentImage->imageList[0].imagePath) {
+                perror("Funky RAM Stuff, Changing BG path");
+                free(bgArg->A1);
+                free(bgArg);
+                break;
+            }
             if (!strcmp(bgArg->A2, "")) {
                 fprintf(stderr,"Background Image %sbackground/%s with %s frames\n", currentState->novelPath, bgArg->A1, "16");
                 currentState->currentImage->imageList[0].xPos = 16;
@@ -238,6 +255,10 @@ int executor(struct vnState *currentState) {
         case SI: {
             //Put an image in the foreground
             struct splitArg *siArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            if (!siArg) {
+                perror("Funky RAM Stuff, Checking SI args");
+                break;
+            }
             splitArgIntoTwoOrThree(siArg);
             if (currentState->currentImage->count == 0) {
                 currentState->currentImage->imageList[0].imagePath = NULL;
@@ -259,6 +280,12 @@ int executor(struct vnState *currentState) {
             char imagePath[novelBuffer + 11 + imageBuffer + 1];
             snprintf(imagePath, sizeof(imagePath), "%sforeground/%s", currentState->novelPath, siArg->A1);
             currentState->currentImage->imageList[currentState->currentImage->count].imagePath = strdup(imagePath);
+            if (!currentState->currentImage->imageList[currentState->currentImage->count].imagePath) {
+                perror("Funky RAM Stuff, changing sprite path");
+                free(siArg->A1);
+                free(siArg);
+                break;
+            }
             currentState->currentImage->imageList[currentState->currentImage->count].xPos = strtol(siArg->A2, NULL, 10);
             currentState->currentImage->imageList[currentState->currentImage->count].yPos = strtol(siArg->A3, NULL, 10);
             currentState->currentImage->count++;
@@ -272,6 +299,10 @@ int executor(struct vnState *currentState) {
         case SO: {
             //Play a sound (Will probably not do anything for a while, currently debug text)
             struct splitArg *soArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            if (!soArg) {
+                perror("Funky RAM Stuff, Checking SO args");
+                break;
+            }
             splitArgIntoTwoOrThree(soArg);
             if (!strcmp(soArg->A1, "~")) {
                fprintf(stderr, "Stop sound\n");
@@ -286,6 +317,10 @@ int executor(struct vnState *currentState) {
         case MU: {
             //Play some music (Will probably not do anything for a while, currently debug text)
             struct splitArg *muArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            if (!muArg) {
+                perror("Funky RAM Stuff, Checking MU args");
+                break;
+            }
             if (!strcmp(muArg->A1, "~")) {
                fprintf(stderr, "Stop music\n");
             } else {
@@ -298,6 +333,10 @@ int executor(struct vnState *currentState) {
 
         case TE: {
             struct splitArg *text = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            if (!text) {
+                perror("Funky RAM Stuff, Checking TE args");
+                break;
+            }
             if (currentState->script[i].match == -1 || currentState->script[i].match == -3) {
                 outputPause = 1;
             } else {
@@ -316,10 +355,15 @@ int executor(struct vnState *currentState) {
         }
 
         case CH: {
-            outputPause = 3;
 
             struct splitArg *chArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
 
+            if (!chArg) {
+                perror("Funky RAM Stuff, Checking CH args");
+                break;
+            }
+
+            outputPause = 3;
             int choices = 1;
             char *searcher = strchr(chArg->A1, '|');
             while(searcher != NULL) {
@@ -353,12 +397,21 @@ int executor(struct vnState *currentState) {
 
         case SV: {
             struct splitArg *svArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            if (!svArg) {
+                perror("Funky RAM Stuff, Checking SV args");
+                break;
+            }
             splitArgIntoTwoOrThree(svArg);
             if (!strcmp(svArg->A1, "~") && !strcmp(svArg->A2, "~")) {
-                cleanVarList(currentState->local);
-                currentState->local = localTableInit();
                 free(svArg->A1);
                 free(svArg);
+                struct varsTable *tempLocal = localTableInit();
+                if (!tempLocal) {
+                    perror("Funky RAM Stuff, cleaning old Local table");
+                    break;
+                }
+                cleanVarList(currentState->local);
+                currentState->local = tempLocal;
                 break;
             }
             if (!strcmp(svArg->A2, "=")) {
@@ -424,6 +477,10 @@ int executor(struct vnState *currentState) {
 
         case GV: {
             struct splitArg *svArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            if (!svArg) {
+                perror("Funky RAM Stuff, Checking GV args");
+                break;
+            }
             splitArgIntoTwoOrThree(svArg);
             if (!strcmp(svArg->A2, "=")) {
                 varSet(svArg->A1, svArg->A3, currentState->global);
@@ -462,13 +519,34 @@ int executor(struct vnState *currentState) {
 
         case JP: {
             struct splitArg *jpArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            if (!jpArg) {
+                perror("Funky RAM Stuff, Checking JP args");
+                break;
+            }
             splitArgIntoTwoOrThree(jpArg);
             char scrPath[strlen(currentState->novelPath) + strlen(jpArg->A1) + 8];
             snprintf(scrPath, sizeof scrPath, "%sscript/%s", currentState->novelPath, jpArg->A1);
             int newScriptSize = 0;
+            char *tempScriptName = strdup(jpArg->A1);
+            if (!tempScriptName) {
+                fprintf(stderr, "Failed to initialize jump name!\n");
+                free(jpArg->A1);
+                free(jpArg);
+                break;
+            }
             struct instructionsList *newScript = scrint(scrPath, &newScriptSize);
             if (!newScript) {
                 fprintf(stderr, "Failed to initialize jump script!\n");
+                free(tempScriptName);
+                free(jpArg->A1);
+                free(jpArg);
+                break;
+            }
+            struct labelPositions *tempLabels = labelInit(newScriptSize);
+            if (!tempLabels) {
+                fprintf(stderr, "Failed to initialize jump script!\n");
+                cleanInstructionsList(newScript, newScriptSize);
+                free(tempScriptName);
                 free(jpArg->A1);
                 free(jpArg);
                 break;
@@ -497,9 +575,9 @@ int executor(struct vnState *currentState) {
             currentState->scriptSize = newScriptSize;
             free(currentState->scriptName);
             i = currentState->currentScriptPoint;
-            currentState->scriptName = strdup(jpArg->A1);
+            currentState->scriptName = tempScriptName;
             free(currentState->labels);
-            currentState->labels = labelInit(currentState->scriptSize);
+            currentState->labels = tempLabels;
             currentState->labelCount = 0;
             free(jpArg->A1);
             free(jpArg);
@@ -517,6 +595,10 @@ int executor(struct vnState *currentState) {
                 randSeedExists = 1;
             }
             struct splitArg *randArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            if (!randArg) {
+                perror("Funky RAM Stuff, Checking RD args");
+                break;
+            }
             splitArgIntoTwoOrThree(randArg);
             if(!isInt(randArg->A2) || !isInt(randArg->A3)) {
                 fprintf(stderr, "Improper rand operator\n");
@@ -600,6 +682,10 @@ int executor(struct vnState *currentState) {
         case IF: {
             char *tmp;
             struct splitArg *ifArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+            if (!ifArg) {
+                perror("Funky RAM Stuff, Checking IF args");
+                break;
+            }
             splitArgIntoTwoOrThree(ifArg);
             tmp = ifArg->A1;
             char *newA3 = varLookup(ifArg->A3, currentState->local);

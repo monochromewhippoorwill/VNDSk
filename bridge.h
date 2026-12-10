@@ -5,6 +5,8 @@
 
 struct vnState;
 
+struct varsTable;
+
 extern int pauseInt;
 
 void runScript(bool isTap);

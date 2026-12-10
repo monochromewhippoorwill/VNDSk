@@ -5,6 +5,7 @@
 #include <ctype.h>
 #include <stdbool.h>
 #include <errno.h>
+#include <glib/gstdio.h>
 #include "vndskinfo.h"
 #include "gtkfuncs.h"
 #include "bridge.h"
@@ -112,8 +113,21 @@ void runScript(bool isTap) {
             char temp[strlen(novelState->novelPath) + 16];
             snprintf(temp, sizeof(temp), "%sscript/main.scr", novelState->novelPath);
             int newScriptSize = 0;
+            char *tempScriptName = strdup("main.scr");
+            if (!tempScriptName) {
+                fprintf(stderr, "Failed to initialize main!\n");
+                return;
+            }
             struct instructionsList *newScript = scrint(temp, &newScriptSize);
             if (!newScript) {
+                free(tempScriptName);
+                fprintf(stderr, "Failed to initialize main jump!\n");
+                return;
+            }
+            struct labelPositions *tempLabels = labelInit(newScriptSize);
+            if (!tempLabels) {
+                free(tempScriptName);
+                cleanInstructionsList(newScript, newScriptSize);
                 fprintf(stderr, "Failed to initialize main jump!\n");
                 return;
             }
@@ -121,9 +135,9 @@ void runScript(bool isTap) {
             novelState->script = newScript;
             novelState->scriptSize = newScriptSize;
             free(novelState->scriptName);
-            novelState->scriptName = strdup("main.scr");
+            novelState->scriptName = tempScriptName;
             free(novelState->labels);
-            novelState->labels = labelInit(novelState->scriptSize);
+            novelState->labels = tempLabels;
             novelState->labelCount = 0;
             novelState->currentScriptPoint = 0;
         }
@@ -179,7 +193,7 @@ void initNovel(const char *pathToNovel) {
 
     novelState->novelPath = strdup(pathToNovel);
     char temp[strlen(pathToNovel) + 20];
-    snprintf(temp, sizeof(temp), "%sscript/main.scr", novelState->novelPath);
+    snprintf(temp, sizeof(temp), "%sscript/main.scr", pathToNovel);
     novelState->script = scrint(temp, &novelState->scriptSize);
     novelState->currentScriptPoint = 0;
     novelState->labels = labelInit(novelState->scriptSize);
@@ -187,7 +201,6 @@ void initNovel(const char *pathToNovel) {
     novelState->local = localTableInit();
     novelState->scriptName = strdup("main.scr");
     novelState->global = globalTableInit();
-    globalLoader(&novelState->global);
     novelState->history = malloc(sizeof(struct vnHistory));
 
     if(!novelState->scriptName || !novelState->script || !novelState->labels || !novelState->novelPath || !novelState->local || !novelState->global || !novelState->history) {
@@ -203,6 +216,8 @@ void initNovel(const char *pathToNovel) {
         fprintf(stderr, "Failed to initialize novel, funky RAM stuff.\n");
         return;
     }
+    globalLoader(&novelState->global);
+
     //This will have a variable that is defined on startup when a config file is read, but for now it's going to be 1024
     novelState->history->lines = malloc(1024 * sizeof(char *));
     if (!novelState->history->lines) {
@@ -338,13 +353,21 @@ void initNovel(const char *pathToNovel) {
         saveLoadButtonLabels->currentPage = 0;
     }
 
+    char savePath[strlen(novelState->novelPath) + 6];
+    snprintf(savePath, sizeof(savePath), "%ssave/", novelState->novelPath);
+    if (g_mkdir(savePath, 0755)) {
+        if (errno != EEXIST) {
+            perror("Failed to make save directory");
+        }
+    }
+
     i = 0;
     while (i < 100) {
-        snprintf(temp, sizeof(temp), "%ssave/%d.ksav", novelState->novelPath, i + 1);
+        snprintf(temp, sizeof(temp), "%s%d.ksav", savePath, i + 1);
         if (g_file_test(temp, G_FILE_TEST_IS_REGULAR)) {
             FILE *loadFile = fopen(temp, "r");
             if (!loadFile) {
-                perror("Either RAM problems, or you need to make a save/ folder");
+                perror("Either RAM problems, or something's wrong with save/");
                 goto backupLabel;
             }
             if (fseek(loadFile, 0, SEEK_END)) {
@@ -385,6 +408,7 @@ void initNovel(const char *pathToNovel) {
 
     gtk_widget_set_sensitive(GTK_WIDGET(menuSaveButton), TRUE);
     gtk_widget_set_sensitive(GTK_WIDGET(menuLoadButton), TRUE);
+    gtk_widget_set_sensitive(GTK_WIDGET(fileHistoryButton), TRUE);
     gtk_widget_set_sensitive(GTK_WIDGET(menuQuickSaveButton), TRUE);
     gtk_widget_set_sensitive(GTK_WIDGET(menuQuickLoadButton), TRUE);
 
@@ -438,7 +462,7 @@ void saveLoader(const int saveNum, struct vnState *loadState) {
 
     FILE *loadFile = fopen(savePath, "r");
     if (!loadFile) {
-        perror("Either RAM problems, or you need to make a save/ folder (shouldn't be able to get there that way, but ynk)");
+        perror("Either RAM problems, or something's wrong with save/ (shouldn't be able to get there that way, but ynk)");
         return;
     }
 
@@ -974,6 +998,28 @@ void saveLoader(const int saveNum, struct vnState *loadState) {
         return;
     }
     newState->labels = labelInit(newState->scriptSize);
+    if (!newState->labels) {
+        fprintf(stderr, "Failed to set up new script\n");
+        int ii = 0;
+        while (ii < tempHistory->count) {
+            free(tempHistory->lines[ii]);
+            ++ii;
+        }
+        free(tempHistory->lines);
+        free(tempHistory);
+        cleanVarList(tempLocalTable);
+        ii = 0;
+        while (ii < i) {
+            free(newImage[ii].imagePath);
+            ++ii;
+        }
+        cleanInstructionsList(newState->script, newState->scriptSize);
+        free(newImage);
+        free(newScrFile);
+        free(newState->currentImage);
+        free(newState);
+        return;
+    }
     newState->labelCount = 0;
     if (newState->currentScriptPoint > newState->scriptSize) {
         newState->currentScriptPoint = 0;
@@ -1034,7 +1080,7 @@ void saveMaker(const int saveNum, struct vnState *saveState, const char *saveLab
 
     FILE *saveFileTemp = fopen(savePathTemp, "w");
     if (!saveFileTemp) {
-        perror("Either some RAM problems, or you need to make a save/ folder in your game");
+        perror("RAM problems, or something's wrong with save/");
         return;
     }
 
@@ -1200,7 +1246,7 @@ void globalSaver(const struct varsTable *global) {
 
     FILE *saveFileTemp = fopen(savePathTemp, "w");
     if (!saveFileTemp) {
-        perror("Either some RAM problems, or you need to make a save/ folder in your game");
+        perror("Either some RAM problems, or something's wrong with save/");
         return;
     }
 

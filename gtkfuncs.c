@@ -341,6 +341,10 @@ void showImage(struct fullImage *outImage) {
                 gdk_pixbuf_fill(unifiedImage, 0xffffffff);
             }
         } else {
+            if (!outImage->imageList[i].imagePath) {
+                i++;
+                continue;
+            }
             GdkPixbuf *sprite = gdk_pixbuf_new_from_file(outImage->imageList[i].imagePath, &error);
             if (error) {
                 g_printerr("Error loading sprite: %s\n", error->message);
@@ -367,7 +371,7 @@ void showImage(struct fullImage *outImage) {
         i++;
     }
     if (!unifiedImage) {
-        fprintf(stderr, "Nothing to show.\n");
+        fprintf(stderr, "Error loading Image\n");
         gtk_image_clear(GTK_IMAGE(pictureImage));
         return;
     }
@@ -376,6 +380,11 @@ void showImage(struct fullImage *outImage) {
         scaledImage = gdk_pixbuf_scale_simple(unifiedImage, outImage->baseWidth * outImage->imageScale, outImage->baseHeight * outImage->imageScale, GDK_INTERP_NEAREST);
     } else {
         scaledImage = gdk_pixbuf_scale_simple(unifiedImage, outImage->baseWidth / (- outImage->imageScale), outImage->baseHeight / (- outImage->imageScale), GDK_INTERP_NEAREST);
+    }
+    if (!scaledImage) {
+        fprintf(stderr, "Nothing to show.\n");
+        gtk_image_clear(GTK_IMAGE(pictureImage));
+        return;
     }
     gtk_image_set_from_pixbuf(GTK_IMAGE(pictureImage), scaledImage);
     g_object_unref(scaledImage);
@@ -574,6 +583,8 @@ void historyButtonPressed(GtkWidget *button, gpointer data) {
     }
     GtkTextBuffer *historyBuffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(historyTextView));
     gtk_text_buffer_set_text(historyBuffer, historyTestText->text, -1);
+    free(historyTestText->text);
+    free(historyTestText);
     GtkTextIter bottomOfTheBarrel;
     gtk_text_buffer_get_end_iter(historyBuffer, &bottomOfTheBarrel);
     gtk_text_buffer_place_cursor(historyBuffer, &bottomOfTheBarrel);
@@ -840,6 +851,6 @@ gboolean closeKeyboard(GtkWidget *widget, GdkEventFocus *event, gpointer data) {
     (void)data;
     (void)widget;
     (void)event;
-    system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndsk:Abc:0");
+    system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndsk");
     return FALSE;
 }

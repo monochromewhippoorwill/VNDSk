@@ -7,7 +7,9 @@ NOTE: As of right now VNDSk uses its own save format (`.ksav`). I'm looking into
 
 ## What is VNDS?
 
-Visual Novel Dual Screen (VNDS) was a visual novel reader for the Nintendo DS that was later ported to various other systems like the PSP or Android Phones. It also refers to the special VNDS format the novels had to be converted to in order for VNDS to play them. Only a few visual novels were ever ported to the VNDS format, as it basically was only one step up from a Choose-Your-Own-Adventure novel, only having basic image and sound support, no animations. You can find out more about it [here](https://github.com/BASLQC/vnds/wiki).
+Visual Novel Dual Screen (VNDS) was a visual novel reader for the Nintendo DS that was later ported to various other systems like the PSP or Android Phones. It also refers to the special VNDS format the novels had to be converted to in order for VNDS to play them. ~~Only a few visual novels were ever ported to the VNDS format,~~ as it basically was only one step up from a Choose-Your-Own-Adventure novel, only having basic image and sound support, no animations. You can find out more about it [here](https://github.com/BASLQC/vnds/wiki).
+
+UPDATE: Egg on my face, aparrently people are still making ports for it. Somehow in my month of working on this project I hadn't bothered to check the listing on VNDB and only looked at the ones on the original archived page.
 
 It should be noted that, while the original VNDS project has been unmaintained for years, there does exist another modern interpreter in [VNDS-LOVE](https://github.com/ajusa/VNDS-LOVE). This project is in no way trying to step on their toes, and I highly encourage you to check them out if you are interested.
 
@@ -44,7 +46,6 @@ Well, first you have to get or make one, but after you acquire it, you must put 
 │   └── (At least one background, either .jpg or .png)
 ├── (optional) foreground/
 │   └── (.jpg or .png)
-├── save/
 ├── script/
 │   └── (At least a main.scr file)
 └── (optional) sound/ 
@@ -83,7 +84,7 @@ VNDSk-<release>.zip/
 │   │   ├── vndsk (The built application)
 │   │   └── vnds.ui (The copied .ui file)
 │   │   └── LICENSE (from source)
-└──  documents/
+└── documents/
     └── VNDSk.sh (The copied .sh file)
 ```
 
