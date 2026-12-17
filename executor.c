@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 #include <stdlib.h>
 #include <time.h>
 #include <ctype.h>
@@ -7,6 +8,7 @@
 #include "vndskinfo.h"
 #include "gtkfuncs.h"
 #include "bridge.h"
+#include "audio.h"
 
 struct splitArg {
     char *A1;
@@ -306,8 +308,30 @@ int executor(struct vnState *currentState) {
             splitArgIntoTwoOrThree(soArg);
             if (!strcmp(soArg->A1, "~")) {
                fprintf(stderr, "Stop sound\n");
+               sfxStopper();
             } else {
-               fprintf(stderr, "Playing sound file %ssound/%s %s times\n", currentState->novelPath, soArg->A1, soArg->A2);
+                if (!holdID) {
+                    if (strlen(soArg->A1) < 4) {
+                        fprintf(stderr, "Improper sound name\n");
+                        free(soArg->A1);
+                        free(soArg);
+                        break;
+                    }
+                    char *extensionChooser = soArg->A1 + strlen(soArg->A1) - 4;
+                    if (!strcasecmp(extensionChooser, ".aac")) {
+                        playAnAAC(soArg->A1, (int)strtol(soArg->A2, NULL, 10));
+                    } else if (!strcasecmp(extensionChooser, ".ogg")) {
+                        playAnOGG(soArg->A1, (int)strtol(soArg->A2, NULL, 10));
+                    } else {
+                        fprintf(stderr, "Improper sound extension\n");
+                        free(soArg->A1);
+                        free(soArg);
+                        break;
+                    }
+                    fprintf(stderr, "Playing sound file %ssound/%s %s times\n", currentState->novelPath, soArg->A1, soArg->A2);
+                } else {
+                    sfxStopper();
+                }
             }
             free(soArg->A1);
             free(soArg);
@@ -323,8 +347,10 @@ int executor(struct vnState *currentState) {
             }
             if (!strcmp(muArg->A1, "~")) {
                fprintf(stderr, "Stop music\n");
+               musicStopper();
             } else {
                fprintf(stderr, "Playing music file %ssound/%s\n", currentState->novelPath, muArg->A1);
+               playAnMP3(muArg->A1);
             }
             free(muArg->A1);
             free(muArg);
@@ -652,9 +678,45 @@ int executor(struct vnState *currentState) {
             break;
         }
 
-        case GT: //goto
+        case GT: { //goto
+            //In the case that the GOTO is a $
+            if (strchr(currentState->script[i].arg, '$')) {
+                struct splitArg *gtArg = copyArg(currentState->script[i].arg, currentState->local, currentState->global);
+                bool gtg = TRUE;
+                if (!gtArg) {
+                    perror("Couldn't set variable arg, attempting literal");
+                    gtg = FALSE;
+                }
+                if (gtg && strlen(gtArg->A1) > 0) {
+                    int j = 0;
+                    int found = 0;
+                    int foundOffset = 0;
+                    while (j < currentState->scriptSize) {
+                        if (currentState->script[j].cmd == LB && !strcmp(currentState->script[j].arg, gtArg->A1)) {
+                            found = 1;
+                            foundOffset = j;
+                            break;
+                        }
+                        ++j;
+                    }
+                    if (found) {
+                        i = foundOffset - 1;
+                        free(gtArg->A1);
+                        free(gtArg);
+                        break;
+                    } else {
+                        fprintf(stderr, "Goto variable arg not found, attempting literal.\n");
+                    }
+                }
+                if (gtg) {
+                    free(gtArg->A1);
+                    free(gtArg);
+                }
+            }
+
             walker(&i, currentState->script, currentState->scriptSize, currentState->labels, &currentState->labelCount);
             break;
+        }
 
         case CT:
             //Shouldn't ever happen, but JIC.

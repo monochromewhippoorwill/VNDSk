@@ -14,6 +14,8 @@ struct saveLoadButtons {
 
 extern struct saveLoadButtons *saveLoadButtonLabels;
 
+extern int holdID;
+
 void showText(struct vnHistory *history);
 void showChoices(struct vnHistory *choices);
 

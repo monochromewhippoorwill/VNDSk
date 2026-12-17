@@ -4,7 +4,7 @@
 #include "scrinfo.h"
 #include "var.h"
 
-#define VERSION_NUMBER 0.1
+#define VERSION_NUMBER 0.2
 
 struct rawImage {
     char *imagePath;

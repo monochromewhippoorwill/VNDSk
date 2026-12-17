@@ -25,7 +25,7 @@ struct fullHistory {
 
 struct saveLoadButtons *saveLoadButtonLabels;
 
-static int holdID = 0;
+int holdID = 0;
 
 static bool instantText = FALSE;
 

@@ -9,6 +9,7 @@
 #include "vndskinfo.h"
 #include "gtkfuncs.h"
 #include "bridge.h"
+#include "audio.h"
 
 GtkWidget *pictureImage;
 
@@ -151,6 +152,8 @@ void runScript(bool isTap) {
 void initNovel(const char *pathToNovel) {
 
     finishTyping();
+    musicStopper();
+    sfxStopper();
 
     int i;
 
@@ -884,6 +887,42 @@ void saveLoader(const int saveNum, struct vnState *loadState) {
     }
     free(imageSet);
 
+    //Grab Music/SFX
+
+    char *newMusic = saveOuter(loadString, "MUSIC = \a{");
+    char *newSFX = saveOuter(loadString, "SFX = \a{");
+    int noMusic = 0;
+    if (!(newMusic && strlen(newMusic) > 0)) {
+        noMusic = 1;
+        if (!newMusic) {
+            newMusic = strdup("");
+        }
+    }
+    char newMusicBuffer[strlen(newMusic) + 1];
+    snprintf(newMusicBuffer, sizeof(newMusicBuffer), "%s", newMusic);
+    if (newMusic) {
+        free(newMusic);
+    }
+    int noSFX = 0;
+    if (!(newSFX && strlen(newSFX) > 0)) {
+        noSFX = 1;
+        if (!newSFX) {
+            newSFX = strdup("");
+        }
+    }
+    char *repeatValuePointer = strstr(newSFX, ", \a");
+    char newSFXBuffer[strlen(newSFX) + 1];
+    if (!repeatValuePointer) {
+        noSFX = 1;
+        goto skipSFX;
+    }
+    repeatValuePointer[0] = '\0';
+    repeatValuePointer += 4;
+    long repeatValue = strtol(repeatValuePointer, NULL, 10);
+    snprintf(newSFXBuffer, sizeof(newSFXBuffer), "%s", newSFX);
+    skipSFX:
+    free(newSFX);
+
     //Grab everything else
     //If an upate changes the way that SCR files are checked, be sure to add a checker.
 
@@ -1046,6 +1085,29 @@ void saveLoader(const int saveNum, struct vnState *loadState) {
     *loadState = *newState;
     free(newState);
 
+    if (!noMusic) {
+        playAnMP3(newMusicBuffer);
+    } else {
+        musicStopper();
+    }
+    if (!noSFX) {
+        if (strlen(newSFXBuffer) < 4) {
+            fprintf(stderr, "Improper sound extension\n");
+            sfxStopper();
+        } else {
+            char *extensionChooser = newSFXBuffer + strlen(newSFXBuffer) - 4;
+            if (!strcasecmp(extensionChooser, ".aac")) {
+                playAnAAC(newSFXBuffer, (int)repeatValue);
+            } else if (!strcasecmp(extensionChooser, ".ogg")) {
+                playAnOGG(newSFXBuffer, (int)repeatValue);
+            } else {
+                fprintf(stderr, "Improper sound extension\n");
+                sfxStopper();
+            }
+        }
+    } else {
+        sfxStopper();
+    }
 
     gtk_widget_hide(choiceWindow);
     gtk_widget_show(textBox);
@@ -1126,7 +1188,19 @@ void saveMaker(const int saveNum, struct vnState *saveState, const char *saveLab
     }
     goodToGo = (goodToGo && (-1 < fprintf(saveFileTemp, "\t}\n}\n")));
 
+    struct saveMusicOut saveMusic = musicSaveInfo();
+    if (saveMusic.musicSaveName) {
+        goodToGo = (goodToGo && (-1 < fprintf(saveFileTemp, "\tMUSIC = \a{%s}\n", saveMusic.musicSaveName)));
+    } else {
+        goodToGo = (goodToGo && (-1 < fprintf(saveFileTemp, "\tMUSIC = \a{}\n")));
+    }
+    if (saveMusic.sfxSaveName && saveMusic.saveRepeat) {
+        goodToGo = (goodToGo && (-1 < fprintf(saveFileTemp, "\tSFX = \a{%s, \a %d}\n", saveMusic.sfxSaveName, saveMusic.saveRepeat)));
+    } else {
+        goodToGo = (goodToGo && (-1 < fprintf(saveFileTemp, "\tSFX = \a{}\n")));
+    }
     goodToGo = (!(fclose(saveFileTemp)) && goodToGo);
+
 
     if (goodToGo) {
         remove(savePath);
@@ -1231,7 +1305,6 @@ void globalLoader(struct varsTable **global) {
     cleanVarList(*global);
     *global = tempGlobalTable;
 
-
     return;
 }
 
@@ -1261,6 +1334,7 @@ void globalSaver(const struct varsTable *global) {
         goodToGo = (goodToGo && (-1 < fprintf(saveFileTemp, "\t\tGLOBAL%03d = \a{%s, \a %s}\n", i, global->contents[i].var, global->contents[i].val)));
         ++i;
     }
+
     goodToGo = (goodToGo && (-1 < fprintf(saveFileTemp, "\t}\n}\n")));
 
     goodToGo = (!(fclose(saveFileTemp)) && goodToGo);

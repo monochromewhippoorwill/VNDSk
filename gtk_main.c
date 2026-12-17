@@ -1,6 +1,9 @@
 #include <gtk/gtk.h>
 #include <stdio.h>
+#include <gst/gst.h>
+#include <stdbool.h>
 
+#include "audio.h"
 #include "gtkfuncs.h"
 
 GtkWidget *topMenu;
@@ -54,12 +57,23 @@ GtkWidget *instantTextToggle;
 GtkWidget *historyPageDownButton;
 GtkWidget *historyPageUpButton;
 
+bool audioWorking = TRUE;
+
 int main(int argc, char *argv[]) {
 
     fprintf(stderr, "PROGRAM BEGINS\n");
 
     gtk_init(&argc, &argv);
     GError *error = NULL;
+    if (!gst_init_check(&argc, &argv, &error)) {
+        fprintf(stderr, "%s\n",error->message);
+        audioWorking = FALSE;
+        g_error_free(error);
+        error = NULL;
+    }
+    if (audioWorking) {
+        setupTheSpeakerTunnel();
+    }
 
     GtkBuilder *vndsBuild = gtk_builder_new();
     if (!gtk_builder_add_from_file(vndsBuild, "vnds.ui", &error)) {
@@ -196,6 +210,7 @@ int main(int argc, char *argv[]) {
     gtk_widget_hide(choiceWindow);
     gtk_main();
 
-    fprintf(stderr, "GTK ALL UP AND RUNNING\n");
+    unlink(PIPE_PATH);
+    return 1;
 
 }

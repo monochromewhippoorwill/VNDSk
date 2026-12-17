@@ -1,0 +1,1 @@
+option('gst', type : 'combo', choices : ['0.10', '1.0'], value : '0.10')
