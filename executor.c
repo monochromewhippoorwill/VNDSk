@@ -605,6 +605,7 @@ int executor(struct vnState *currentState) {
             free(currentState->labels);
             currentState->labels = tempLabels;
             currentState->labelCount = 0;
+            fprintf(stderr, "Jumped to file: %s\n", tempScriptName);
             free(jpArg->A1);
             free(jpArg);
             break;

@@ -16,7 +16,7 @@ struct fullImage {
     struct rawImage *imageList;
     int count;
     int capacity;
-    int imageScale;
+    float imageScale;
     int baseWidth;
     int baseHeight;
 };

@@ -16,6 +16,7 @@
 #include <neaacdec.h>
 #include "vndskinfo.h"
 #include "gtkfuncs.h"
+#include "config.h"
 #include "var.h"
 #include "bridge.h"
 #include "miniaudio.h"
@@ -59,29 +60,31 @@ void *musicThread(void *roadToNowhere) {
         memset(musicChunk, 0, sizeof(musicChunk));
         memset(sfxChunk, 0, sizeof(sfxChunk));
         pthread_mutex_lock(&soundInfo.lock);
-        if (soundInfo.musicPlaying) {
-            ma_data_source_read_pcm_frames((ma_data_source *)soundInfo.music, musicChunk, 1024, &readFrames);
-            if (readFrames < 1024) {
-                ma_data_source_seek_to_pcm_frame((ma_data_source *)soundInfo.music, 0);
-                ma_data_source_read_pcm_frames((ma_data_source *)soundInfo.music, &(musicChunk[readFrames * 2]), 1024 - readFrames, NULL);
-            }
-        }
-        if (soundInfo.repeatNumber) {
-            ma_data_source_read_pcm_frames(soundInfo.sfx, sfxChunk, 1024, &readFrames);
-            if (readFrames < 1024 && --soundInfo.repeatNumber) {
-                ma_data_source_seek_to_pcm_frame(soundInfo.sfx, 0);
-                ma_data_source_read_pcm_frames(soundInfo.sfx, &(sfxChunk[readFrames * 2]), 1024 - readFrames, NULL);
-            }
-            int i = 0;
-            while (i < 2048) {
-                int sum = musicChunk[i] + sfxChunk[i];
-                if (sum > 32767) {
-                    sum = 32767;
-                } else if (sum < -32768) {
-                    sum = -32768;
+        if (!configSoundToggledOff) {
+            if (soundInfo.musicPlaying) {
+                ma_data_source_read_pcm_frames((ma_data_source *)soundInfo.music, musicChunk, 1024, &readFrames);
+                if (readFrames < 1024) {
+                    ma_data_source_seek_to_pcm_frame((ma_data_source *)soundInfo.music, 0);
+                    ma_data_source_read_pcm_frames((ma_data_source *)soundInfo.music, &(musicChunk[readFrames * 2]), 1024 - readFrames, NULL);
                 }
-                musicChunk[i] = sum;
-                ++i;
+            }
+            if (soundInfo.repeatNumber) {
+                ma_data_source_read_pcm_frames(soundInfo.sfx, sfxChunk, 1024, &readFrames);
+                if (readFrames < 1024 && --soundInfo.repeatNumber) {
+                    ma_data_source_seek_to_pcm_frame(soundInfo.sfx, 0);
+                    ma_data_source_read_pcm_frames(soundInfo.sfx, &(sfxChunk[readFrames * 2]), 1024 - readFrames, NULL);
+                }
+                int i = 0;
+                while (i < 2048) {
+                    int sum = musicChunk[i] + sfxChunk[i];
+                    if (sum > 32767) {
+                        sum = 32767;
+                    } else if (sum < -32768) {
+                        sum = -32768;
+                    }
+                    musicChunk[i] = sum;
+                    ++i;
+                }
             }
         }
         pthread_mutex_unlock(&soundInfo.lock);
@@ -135,6 +138,11 @@ void setupTheSpeakerTunnel(void) {
 }
 
 void playAnMP3(char *mp3Name) {
+    if (!audioWorking) {
+        return;
+    }
+
+
     char mp3Path[strlen(novelState->novelPath) + 6 + strlen(mp3Name) + 1];
     snprintf(mp3Path, sizeof(mp3Path), "%ssound/%s", novelState->novelPath, mp3Name);
 
@@ -178,6 +186,10 @@ void playAnMP3(char *mp3Name) {
 }
 
 void playAnAAC(char *aacName, int repeatNumber) {
+    if (!audioWorking) {
+        return;
+    }
+
     char aacPath[strlen(novelState->novelPath) + 6 + strlen(aacName) + 1];
     snprintf(aacPath, sizeof(aacPath), "%ssound/%s", novelState->novelPath, aacName);
 
@@ -369,6 +381,10 @@ void playAnAAC(char *aacName, int repeatNumber) {
 }
 
 void playAnOGG(char *oggName, int repeatNumber) {
+    if (!audioWorking) {
+        return;
+    }
+
     char oggPath[strlen(novelState->novelPath) + 6 + strlen(oggName) + 1];
     snprintf(oggPath, sizeof(oggPath), "%ssound/%s", novelState->novelPath, oggName);
 

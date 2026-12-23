@@ -2,12 +2,14 @@
 #include <string.h>
 #include <stdlib.h>
 #include <time.h>
+#include <math.h>
 #include <ctype.h>
 #include <stdbool.h>
 #include <errno.h>
 #include <glib/gstdio.h>
 #include "vndskinfo.h"
 #include "gtkfuncs.h"
+#include "config.h"
 #include "bridge.h"
 #include "audio.h"
 
@@ -21,13 +23,21 @@ static void textSizer(int pictureHeight, int pictureWidth, int screenHeight) {
     GtkAllocation alloc;
     gtk_widget_get_allocation(topMenu, &alloc);
     int textHeight = screenHeight - (pictureHeight + alloc.height);
-    gtk_widget_set_size_request(textLabel, pictureWidth, textHeight);
-    gtk_widget_set_size_request(choiceWindow, pictureWidth, textHeight);
+    if (textHeight < 0) {
+        textHeight = 0;
+    }
+    if (!configTextForcetoImage) {
+        gtk_widget_set_size_request(textLabel, largeWidgetSize, textHeight);
+        gtk_widget_set_size_request(choiceWindow, largeWidgetSize, textHeight);
+    } else {
+        gtk_widget_set_size_request(textLabel, pictureWidth, textHeight);
+        gtk_widget_set_size_request(choiceWindow, pictureWidth, textHeight);
+    }
     return;
 }
 
-int imageBox(int baseWidth, int baseHeight) {
-    int outputScale;
+float imageBox(int baseWidth, int baseHeight) {
+    float outputScale;
     if (!baseHeight && !baseWidth) {
         outputScale = 0;
     } else {
@@ -38,59 +48,62 @@ int imageBox(int baseWidth, int baseHeight) {
         fprintf(stderr, "Do you guys not have screens?\n");
         return 0;
     }
-    int screenWidth = gdk_screen_get_width(screen);
     int screenHeight = gdk_screen_get_height(screen);
-    int maxHeight = screenHeight / 2;
-    int testWidth = baseWidth;
-    if (baseHeight < maxHeight && baseHeight) {
-        int weightWatcher = 1;
-        while ("my guitar gently weeps") {
-            if ((baseHeight * (weightWatcher + 1)) > maxHeight) {
-                break;
+    if (!configImageForceLarge) {
+        int maxHeight = screenHeight / 2;
+        int testWidth = baseWidth;
+        if (baseHeight < maxHeight && baseHeight) {
+            int weightWatcher = 1;
+            while ("my guitar gently weeps") {
+                if ((baseHeight * (weightWatcher + 1)) > maxHeight) {
+                    break;
+                }
+                weightWatcher++;
             }
-            weightWatcher++;
-        }
-        outputScale = weightWatcher;
-        testWidth = baseWidth * outputScale;
-    } else if (baseHeight > maxHeight) {
-        int weightWatcher = 2;
-        while ("you see a chance") {
-            if ((baseHeight / weightWatcher) <= maxHeight) {
-                break;
+            outputScale = weightWatcher;
+            testWidth = baseWidth * outputScale;
+        } else if (baseHeight > maxHeight) {
+            int weightWatcher = 2;
+            while ("you see a chance") {
+                if ((baseHeight / weightWatcher) <= maxHeight) {
+                    break;
+                }
+                weightWatcher++;
             }
-            weightWatcher++;
+            outputScale = - weightWatcher;
+            testWidth = baseWidth / weightWatcher;
         }
-        outputScale = - weightWatcher;
-        testWidth = baseWidth / weightWatcher;
-    }
 
-    if (testWidth > screenWidth) {
-        int weightWatcher = outputScale;
-        while ("the city sleeps") {
-            if (weightWatcher < 0) {
-                if ((baseWidth / (- weightWatcher)) <= screenWidth) {
-                    break;
+        if (testWidth > screenWidth) {
+            int weightWatcher = outputScale;
+            while ("the city sleeps") {
+                if (weightWatcher < 0) {
+                    if ((baseWidth / (- weightWatcher)) <= screenWidth) {
+                        break;
+                    }
+                } else if (weightWatcher > 0) {
+                    if ((baseWidth * weightWatcher) <= screenWidth) {
+                        break;
+                    }
                 }
-            } else if (weightWatcher > 0) {
-                if ((baseWidth * weightWatcher) <= screenWidth) {
-                    break;
-                }
+                weightWatcher--;
             }
-            weightWatcher--;
+            outputScale = weightWatcher;
         }
-        outputScale = weightWatcher;
+    } else if (baseWidth) {
+        outputScale = (float)largeWidgetSize / baseWidth;
     }
 
     if (outputScale < 0) {
-        int pictureHeight = baseHeight / (- outputScale);
-        int pictureWidth = baseWidth / (- outputScale);
+        int pictureHeight = lroundf(baseHeight / (- outputScale));
+        int pictureWidth = lroundf(baseWidth / (- outputScale));
         gtk_widget_set_size_request(pictureBoxTap, pictureWidth, pictureHeight);
         textSizer(pictureHeight, pictureWidth, screenHeight);
     } else {
-        int pictureHeight = baseHeight * outputScale;
-        int pictureWidth = baseWidth * outputScale;
+        int pictureHeight = lroundf(baseHeight * outputScale);
+        int pictureWidth = lroundf(baseWidth * outputScale);
         if (!pictureWidth) {
-            pictureWidth = screenWidth - 20;
+            pictureWidth = largeWidgetSize;
         }
         gtk_widget_set_size_request(pictureBoxTap, pictureWidth, pictureHeight);
         textSizer(pictureHeight, pictureWidth, screenHeight);
@@ -308,6 +321,9 @@ void initNovel(const char *pathToNovel) {
         novelState->currentImage->imageScale = imageBox(0, 0);
         novelState->currentImage->baseWidth = 0;
         novelState->currentImage->baseHeight = 0;
+    }
+    if (configImageToggledOff) {
+        novelState->currentImage->imageScale = imageBox(0, 0);
     }
 
     if (saveLoadButtonLabels) {

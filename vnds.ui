@@ -205,14 +205,22 @@
                             <child type="submenu">
                                 <object class="GtkMenu" id="configMenu">
                                     <child>
-                                        <object class="GtkMenuItem" id="fileFolderButton">
-                                            <property name="label">(TBA) Change Default Novel Folder</property>
-                                            <property name="sensitive">False</property>
+                                        <object class="GtkCheckMenuItem" id="instantTextToggle">
+                                            <property name="label">Instant Text OFF</property>
                                         </object>
                                     </child>
                                     <child>
-                                        <object class="GtkCheckMenuItem" id="instantTextToggle">
-                                            <property name="label">Instant Text OFF</property>
+                                        <object class="GtkMenuItem" id="disableSoundConfigButton">
+                                            <property name="label">Sound ON</property>
+                                        </object>
+                                    </child>
+                                    <child>
+                                        <object class="GtkSeparatorMenuItem" id="fillerConfig1">
+                                        </object>
+                                    </child>
+                                    <child>
+                                        <object class="GtkMenuItem" id="moreConfigButton">
+                                            <property name="label">Config Menu    &gt;</property>
                                         </object>
                                     </child>
                                 </object>
@@ -361,6 +369,7 @@
                 <child>
                     <object class="GtkLabel" id="areYouSureMessage">
                         <property name="label">temp</property>
+                        <property name="wrap">TRUE</property>
                     </object>
                 </child>
                 <child internal-child="action_area">
@@ -421,6 +430,260 @@
                 <child>
                     <object class="GtkButton" id="historyCloseButton">
                         <property name="label">Close</property>
+                    </object>
+                </child>
+            </object>
+        </child>
+    </object>
+    <object class="GtkWindow" id="configWindow">
+        <property name="title">L:D_N:dialog_M:dismissable_ID:com.github.monochromewhippoorwill.vndskd.config</property>
+        <property name="modal">True</property>
+        <property name="resizable">False</property>
+        <child>
+            <object class="GtkVBox" id="configMainBox">
+                <child>
+                    <object class="GtkVBox" id="configOptions">
+                        <child>
+                            <object class="GtkButton" id="startUpConfigButton">
+                                <child>
+                                    <object class="GtkHBox" id="comingOutOfMyCage">
+                                        <property name="spacing">6</property>
+                                        <child>
+                                            <object class="GtkLabel" id="startUpConfigButtonLeft">
+                                                <property name="label">Startup Config</property>
+                                                <property name="xalign">0</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">True</property>
+                                                <property name="fill">True</property>
+                                            </packing>
+                                        </child>
+                                        <child>
+                                            <object class="GtkLabel" id="startUpConfigButtonRight">
+                                                <property name="label">&gt;</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">False</property>
+                                                <property name="pack_type">end</property>
+                                            </packing>
+                                        </child>
+                                    </object>
+                                </child>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="imageConfigButton">
+                                <child>
+                                    <object class="GtkHBox" id="andIveBeenDoingJustFine">
+                                        <property name="spacing">6</property>
+                                        <child>
+                                            <object class="GtkLabel" id="imageConfigButtonLeft">
+                                                <property name="label">Display Config</property>
+                                                <property name="xalign">0</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">True</property>
+                                                <property name="fill">True</property>
+                                            </packing>
+                                        </child>
+                                        <child>
+                                            <object class="GtkLabel" id="imageConfigButtonRight">
+                                                <property name="label">&gt;</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">False</property>
+                                                <property name="pack_type">end</property>
+                                            </packing>
+                                        </child>
+                                    </object>
+                                </child>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="soundConfigButton">
+                                <child>
+                                    <object class="GtkHBox" id="gottaGottaBeDown">
+                                        <property name="spacing">6</property>
+                                        <child>
+                                            <object class="GtkLabel" id="soundConfigButtonLeft">
+                                                <property name="label">Sound Config</property>
+                                                <property name="xalign">0</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">True</property>
+                                                <property name="fill">True</property>
+                                            </packing>
+                                        </child>
+                                        <child>
+                                            <object class="GtkLabel" id="soundConfigButtonRight">
+                                                <property name="label">&gt;</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">False</property>
+                                                <property name="pack_type">end</property>
+                                            </packing>
+                                        </child>
+                                    </object>
+                                </child>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="exitConfigButton">
+                                <property name="label">Exit</property>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+            </object>
+        </child>
+    </object>
+    <object class="GtkWindow" id="startUpConfigWindow">
+        <property name="title">L:D_N:dialog_M:dismissable_ID:com.github.monochromewhippoorwill.vndskd.startupconfig</property>
+        <property name="modal">True</property>
+        <property name="resizable">False</property>
+        <child>
+            <object class="GtkVBox" id="startUpConfigMainBox">
+                <child>
+                    <object class="GtkVBox" id="startUpConfigOptions">
+                        <child>
+                            <object class="GtkButton" id="disableStartUpResetConfigButton">
+                                <property name="label">Disable Startup Bluetooth Reset</property>
+                                <property name="xalign">0</property>
+                                <property name="sensitive">False</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="BTTimeoutConfigButton">
+                                <property name="label">Disable Bluetooth Timeout Kindle-Wide</property>
+                                <property name="xalign">0</property>
+                                <property name="sensitive">False</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="startupBackConfigButton">
+                                <child>
+                                    <object class="GtkHBox" id="becauseIWantItAll">
+                                        <property name="spacing">6</property>
+                                        <child>
+                                            <object class="GtkLabel" id="startupBackConfigButtonLeft">
+                                                <property name="label">&lt;</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">False</property>
+                                            </packing>
+                                        </child>
+                                        <child>
+                                            <object class="GtkLabel" id="startupBackConfigButtonRight">
+                                                <property name="label">Back</property>
+                                                <property name="xalign">0</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">True</property>
+                                                <property name="fill">True</property>
+                                            </packing>
+                                        </child>
+                                    </object>
+                                </child>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+            </object>
+        </child>
+    </object>
+    <object class="GtkWindow" id="soundConfigWindow">
+        <property name="title">L:D_N:dialog_M:dismissable_ID:com.github.monochromewhippoorwill.vndskd.soundconfig</property>
+        <property name="modal">True</property>
+        <property name="resizable">False</property>
+        <child>
+            <object class="GtkVBox" id="soundConfigMainBox">
+                <child>
+                    <object class="GtkVBox" id="soundConfigOptions">
+                        <child>
+                            <object class="GtkButton" id="soundBackConfigButton">
+                                <child>
+                                    <object class="GtkHBox" id="itStartedOutWithAKiss">
+                                        <property name="spacing">6</property>
+                                        <child>
+                                            <object class="GtkLabel" id="soundBackConfigButtonLeft">
+                                                <property name="label">&lt;</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">False</property>
+                                            </packing>
+                                        </child>
+                                        <child>
+                                            <object class="GtkLabel" id="soundBackConfigButtonRight">
+                                                <property name="label">Back</property>
+                                                <property name="xalign">0</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">True</property>
+                                                <property name="fill">True</property>
+                                            </packing>
+                                        </child>
+                                    </object>
+                                </child>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+            </object>
+        </child>
+    </object>
+    <object class="GtkWindow" id="imageConfigWindow">
+        <property name="title">L:D_N:dialog_M:dismissable_ID:com.github.monochromewhippoorwill.vndskd.imageconfig</property>
+        <property name="modal">True</property>
+        <property name="resizable">False</property>
+        <child>
+            <object class="GtkVBox" id="imageConfigMainBox">
+                <child>
+                    <object class="GtkVBox" id="imageConfigOptions">
+                        <child>
+                            <object class="GtkButton" id="disableImageConfigButton">
+                                <property name="label">Disable Image</property>
+                                <property name="xalign">0</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="fillImageConfigButton">
+                                <property name="label">Image Size: Automatic</property>
+                                <property name="xalign">0</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="fillTextConfigButton">
+                                <property name="label">Text Box: Large</property>
+                                <property name="xalign">0</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="imageBackConfigButton">
+                                <child>
+                                    <object class="GtkHBox" id="howDidItEndUpLikeThis">
+                                        <property name="spacing">6</property>
+                                        <child>
+                                            <object class="GtkLabel" id="imageBackConfigButtonLeft">
+                                                <property name="label">&lt;</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">False</property>
+                                            </packing>
+                                        </child>
+                                        <child>
+                                            <object class="GtkLabel" id="imageBackConfigButtonRight">
+                                                <property name="label">Back</property>
+                                                <property name="xalign">0</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">True</property>
+                                                <property name="fill">True</property>
+                                            </packing>
+                                        </child>
+                                    </object>
+                                </child>
+                            </object>
+                        </child>
                     </object>
                 </child>
             </object>

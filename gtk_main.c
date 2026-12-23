@@ -2,7 +2,11 @@
 #include <stdio.h>
 #include <gst/gst.h>
 #include <stdbool.h>
-
+#include <sys/wait.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <string.h>
+#include "config.h"
 #include "audio.h"
 #include "gtkfuncs.h"
 
@@ -56,14 +60,49 @@ GtkWidget *historyCloseButton;
 GtkWidget *instantTextToggle;
 GtkWidget *historyPageDownButton;
 GtkWidget *historyPageUpButton;
+GtkWidget *moreConfigButton;
+GtkWidget *configWindow;
+GtkWidget *startUpConfigButton;
+GtkWidget *soundConfigButton;
+GtkWidget *imageConfigButton;
+GtkWidget *exitConfigButton;
+GtkWidget *startUpConfigWindow;
+GtkWidget *disableStartUpResetConfigButton;
+GtkWidget *BTTimeoutConfigButton;
+GtkWidget *startupBackConfigButton;
+GtkWidget *soundConfigWindow;
+GtkWidget *disableSoundConfigButton;
+GtkWidget *soundBackConfigButton;
+GtkWidget *imageConfigWindow;
+GtkWidget *disableImageConfigButton;
+GtkWidget *fillImageConfigButton;
+GtkWidget *imageBackConfigButton;
+GtkWidget *fillTextConfigButton;
 
 bool audioWorking = TRUE;
+bool setTimeout = FALSE;
+
+int oldBTTimeout = 1200;
+
+#ifdef KINDLE_BUILD
+
+static void annoyingLogNoiseRemover(const gchar *logDomain, GLogLevelFlags logLevel, const gchar *message, gpointer userData) {
+    (void)userData;
+    if (strstr(message, "icon") || strstr(message, "G_IS_OBJECT") || strstr(message, "pixbuf != NULL")) {
+        return;
+    }
+    g_log_default_handler(logDomain, logLevel, message, NULL);
+    return;
+}
+
+#endif
 
 int main(int argc, char *argv[]) {
 
     fprintf(stderr, "PROGRAM BEGINS\n");
 
     gtk_init(&argc, &argv);
+    fprintf(stderr, "After gtk init DELETE ME\n");
     GError *error = NULL;
     if (!gst_init_check(&argc, &argv, &error)) {
         fprintf(stderr, "%s\n",error->message);
@@ -71,6 +110,80 @@ int main(int argc, char *argv[]) {
         g_error_free(error);
         error = NULL;
     }
+    fprintf(stderr, "After gst init DELETE ME\n");
+    configInit();
+
+    fprintf(stderr, "After config init DELETE ME\n");
+    #ifdef KINDLE_BUILD
+
+    g_log_set_handler("Gtk", G_LOG_LEVEL_WARNING | G_LOG_LEVEL_CRITICAL, annoyingLogNoiseRemover, NULL);
+    g_log_set_handler("GLib-GObject", G_LOG_LEVEL_WARNING | G_LOG_LEVEL_CRITICAL, annoyingLogNoiseRemover, NULL);
+    g_log_set_handler("GLib-GIO", G_LOG_LEVEL_WARNING | G_LOG_LEVEL_CRITICAL, annoyingLogNoiseRemover, NULL);
+
+    if (audioWorking) {
+        if (configStartUpSkip || configStartupOverride) {
+            fprintf(stderr, "Startup override in config\n");
+            goto endOfBTFix;
+        }
+        int waitStat;
+        char *commandLineResponse = NULL;
+        if (!g_spawn_command_line_sync("sqlite3 /var/local/appreg.db \"SELECT value FROM properties WHERE handlerId='dcd' AND name='btfd.btpowersave.timeout';\"", &commandLineResponse, NULL, &waitStat, &error)) {
+            fprintf(stderr, "Couldn't get timeout number, failed command: %s\n", error->message);
+            g_error_free(error);
+            error = NULL;
+            goto endOfBTFix;
+        }
+        if (!WIFEXITED(waitStat)) {
+            g_free(commandLineResponse);
+            fprintf(stderr, "sqlite3 exited prematurely!\n");
+            goto endOfBTFix;
+        }
+        if (WEXITSTATUS(waitStat)) {
+            g_free(commandLineResponse);
+            fprintf(stderr, "sqlite3 failed: %d\n", WEXITSTATUS(waitStat));
+            goto endOfBTFix;
+        }
+        g_strstrip(commandLineResponse);
+        int oldLenTemp = strtol(commandLineResponse, NULL, 10);
+        g_free(commandLineResponse);
+        if (!oldLenTemp) {
+            fprintf(stderr, "Couldn't get current timeout number\n");
+            goto endOfBTFix;
+        }
+        if (oldLenTemp == 86420 && !configStartupOverride) {
+            fprintf(stderr, "Timeout number set to override, but overwrite is not set, setting to Kindle Default\n");
+            oldBTTimeout = configStartUpOriginalLen;
+            setTimeout = TRUE;
+        }
+        if (oldLenTemp == 86420) {
+            fprintf(stderr, "Timeout number set to override, skipping startup\n");
+            goto endOfBTFix;
+        }
+        oldBTTimeout = oldLenTemp;
+        configStartUpOriginalLen = oldLenTemp;
+        gchar *setCommand = g_strdup_printf("sqlite3 /var/local/appreg.db \"UPDATE properties SET value = CASE typeof(value) WHEN 'integer' THEN %d ELSE '%d' END WHERE handlerId='dcd' AND name='btfd.btpowersave.timeout';\"", 86420, 86420);
+        if (!g_spawn_command_line_sync(setCommand, NULL, NULL, &waitStat, &error)) {
+            fprintf(stderr, "Couldn't set new timeout number, failed command: %s\n", error->message);
+            g_free(setCommand);
+            g_error_free(error);
+            error = NULL;
+            goto endOfBTFix;
+        }
+        g_free(setCommand);
+        if (!WIFEXITED(waitStat)) {
+            fprintf(stderr, "sqlite3 set exited prematurely!\n");
+            goto endOfBTFix;
+        }
+        if (WEXITSTATUS(waitStat)) {
+            fprintf(stderr, "sqlite3 set failed: %d\n", WEXITSTATUS(waitStat));
+            goto endOfBTFix;
+        }
+        setTimeout = TRUE;
+        g_spawn_command_line_sync("restart btmanagerd", NULL, NULL, NULL, NULL);
+    }
+    endOfBTFix:
+    #endif
+
     if (audioWorking) {
         setupTheSpeakerTunnel();
     }
@@ -112,6 +225,7 @@ int main(int argc, char *argv[]) {
     menuQuickLoadButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "menuQuickLoadButton"));
     menuConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "menuConfigButton"));
     instantTextToggle = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "instantTextToggle"));
+    moreConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "moreConfigButton"));
 
     //Save/Load buttons
     saveButton1 = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "saveButton1"));
@@ -129,20 +243,36 @@ int main(int argc, char *argv[]) {
     loadButtonNext = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "loadButtonNext"));
     loadButtonPrevious = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "loadButtonPrevious"));
 
-    GdkScreen *screen = gdk_screen_get_default();
-    if (!screen) {
-        fprintf(stderr, "Do you guys not have screens?\n");
-        return 0;
-    }
-    int screenWidth = gdk_screen_get_width(screen);
+    //Config Widget
+    configWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "configWindow"));
+    startUpConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "startUpConfigButton"));
+    soundConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "soundConfigButton"));
+    imageConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "imageConfigButton"));
+    exitConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "exitConfigButton"));
+    startUpConfigWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "startUpConfigWindow"));
+    disableStartUpResetConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "disableStartUpResetConfigButton"));
+    BTTimeoutConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "BTTimeoutConfigButton"));
+    startupBackConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "startupBackConfigButton"));
+    soundConfigWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "soundConfigWindow"));
+    disableSoundConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "disableSoundConfigButton"));
+    soundBackConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "soundBackConfigButton"));
+    imageConfigWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "imageConfigWindow"));
+    disableImageConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "disableImageConfigButton"));
+    fillImageConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fillImageConfigButton"));
+    imageBackConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "imageBackConfigButton"));
+    fillTextConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fillTextConfigButton"));
+
+
+    configButtonLabelInit();
 
     #ifdef KINDLE_BUILD
     GdkColor white;
-    gdk_color_parse("#ffffff", &white); // "white" also works
+    gdk_color_parse("#ffffff", &white);
     gtk_widget_modify_bg(textBox, GTK_STATE_NORMAL, &white);
     gtk_widget_modify_bg(textLabel, GTK_STATE_NORMAL, &white);
     gtk_widget_modify_bg(choiceWindow, GTK_STATE_NORMAL, &white);
     gtk_widget_modify_bg(choiceBox, GTK_STATE_NORMAL, &white);
+    gtk_widget_modify_bg(pictureBox, GTK_STATE_NORMAL, &white);
     gtk_widget_set_size_request(menuFileButton, (screenWidth * 7) / 50, -1);
     gtk_widget_set_size_request(menuSaveButton, (screenWidth * 7) / 50, -1);
     gtk_widget_set_size_request(menuLoadButton, (screenWidth * 7) / 50, -1);
@@ -206,11 +336,63 @@ int main(int argc, char *argv[]) {
     g_signal_connect(saveLabelEntry, "button-press-event", G_CALLBACK(getKeyboard), NULL);
     g_signal_connect(quitButton, "activate", G_CALLBACK(quitButtonPressed), NULL);
 
+    //Config Menu Signals
+    g_signal_connect(moreConfigButton, "activate", G_CALLBACK(moreConfigButtonPressed), NULL);
+    g_signal_connect(disableSoundConfigButton, "activate", G_CALLBACK(soundConfigTogglePressed), NULL);
+    g_signal_connect(exitConfigButton, "clicked", G_CALLBACK(exitConfigButtonPressed), NULL);
+    g_signal_connect(soundConfigButton, "clicked", G_CALLBACK(soundConfigButtonPressed), NULL);
+    g_signal_connect(imageConfigButton, "clicked", G_CALLBACK(imageConfigButtonPressed), NULL);
+    g_signal_connect(startUpConfigButton, "clicked", G_CALLBACK(startUpConfigButtonPressed), NULL);
+    g_signal_connect(startupBackConfigButton, "clicked", G_CALLBACK(backToConfigMenu), NULL);
+    g_signal_connect(soundBackConfigButton, "clicked", G_CALLBACK(backToConfigMenu), NULL);
+    g_signal_connect(imageBackConfigButton, "clicked", G_CALLBACK(backToConfigMenu), NULL);
+    g_signal_connect(disableStartUpResetConfigButton, "clicked", G_CALLBACK(startupBluetoothButtonPressed), NULL);
+    g_signal_connect(BTTimeoutConfigButton, "clicked", G_CALLBACK(bluetoothTimeoutButtonPressed), NULL);
+    g_signal_connect(disableImageConfigButton, "clicked", G_CALLBACK(disableImageButtonPressed), NULL);
+    g_signal_connect(fillImageConfigButton, "clicked", G_CALLBACK(fillImageTogglePressed), NULL);
+    g_signal_connect(fillTextConfigButton, "clicked", G_CALLBACK(fillTextTogglePressed), NULL);
+    g_signal_connect(configWindow, "delete-event", G_CALLBACK(gtk_widget_hide_on_delete), NULL);
+    g_signal_connect(startUpConfigWindow, "delete-event", G_CALLBACK(gtk_widget_hide_on_delete), NULL);
+    g_signal_connect(imageConfigWindow, "delete-event", G_CALLBACK(gtk_widget_hide_on_delete), NULL);
+    g_signal_connect(soundConfigWindow, "delete-event", G_CALLBACK(gtk_widget_hide_on_delete), NULL);
+
     gtk_widget_show_all(mainWindow);
     gtk_widget_hide(choiceWindow);
     gtk_main();
 
-    unlink(PIPE_PATH);
-    return 1;
+    #ifdef KINDLE_BUILD
+    if (setTimeout) {
+        int waitStat;
+        gchar *unsetCommand = NULL;
+        if (oldBTTimeout != 86420) {
+            unsetCommand = g_strdup_printf("sqlite3 /var/local/appreg.db \"UPDATE properties SET value = CASE typeof(value) WHEN 'integer' THEN %d ELSE '%d' END WHERE handlerId='dcd' AND name='btfd.btpowersave.timeout';\"", oldBTTimeout, oldBTTimeout);
+        } else {
+            unsetCommand = g_strdup_printf("sqlite3 /var/local/appreg.db \"UPDATE properties SET value = CASE typeof(value) WHEN 'integer' THEN %d ELSE '%d' END WHERE handlerId='dcd' AND name='btfd.btpowersave.timeout';\"", 1200, 1200);
+        }
+        if (!g_spawn_command_line_sync(unsetCommand, NULL, NULL, &waitStat, &error)) {
+            fprintf(stderr, "Couldn't reset timeout number, failed command: %s\n", error->message);
+            g_free(unsetCommand);
+            g_error_free(error);
+            error = NULL;
+            goto endOfBTReset;
+        }
+        g_free(unsetCommand);
+        if (!WIFEXITED(waitStat)) {
+            fprintf(stderr, "sqlite3 reset exited prematurely!\n");
+            goto endOfBTReset;
+        }
+        if (WEXITSTATUS(waitStat)) {
+            fprintf(stderr, "sqlite3 reset failed: %d\n", WEXITSTATUS(waitStat));
+            goto endOfBTReset;
+        }
+        g_spawn_command_line_sync("restart btmanagerd", NULL, NULL, NULL, NULL);
+    }
+    endOfBTReset:
+    #endif
 
+    configOutit();
+
+    unlink(PIPE_PATH);
+    fprintf(stderr, "PROGRAM ENDS\n");
+    return 0;
 }

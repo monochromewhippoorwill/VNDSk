@@ -13,7 +13,6 @@ struct saveLoadButtons {
 };
 
 extern struct saveLoadButtons *saveLoadButtonLabels;
-
 extern int holdID;
 
 void showText(struct vnHistory *history);
@@ -34,6 +33,19 @@ void historyCloseButtonPressed(GtkWidget *button, gpointer data);
 void historyPageUpButtonClicked(GtkWidget *button, gpointer data);
 void historyPageDownButtonClicked(GtkWidget *button, gpointer data);
 
+void moreConfigButtonPressed(GtkWidget *button, gpointer data);
+void exitConfigButtonPressed(GtkWidget *button, gpointer data);
+void startUpConfigButtonPressed(GtkWidget *button, gpointer data);
+void soundConfigButtonPressed(GtkWidget *button, gpointer data);
+void imageConfigButtonPressed(GtkWidget *button, gpointer data);
+void backToConfigMenu(GtkWidget *button, gpointer data);
+void startupBluetoothButtonPressed(GtkWidget *button, gpointer data);
+void bluetoothTimeoutButtonPressed(GtkWidget *button, gpointer data);
+void disableImageButtonPressed(GtkWidget *button, gpointer data);
+void fillImageTogglePressed(GtkWidget *button, gpointer data);
+void soundConfigTogglePressed(GtkWidget *button, gpointer data);
+void fillTextTogglePressed(GtkWidget *button, gpointer data);
+
 void showImage(struct fullImage *outImage);
 
 gboolean textAreaPressed(GtkWidget *fizz, GdkEventButton *buzz, gpointer fizzbuzz);
@@ -41,7 +53,6 @@ gboolean textAreaReleased(GtkWidget *dasher, GdkEventButton *dancer, gpointer pr
 gboolean nextSaveLoadPageReleased (GtkWidget *button, GdkEventButton *clickTypeStruct, gpointer buttonStruct);
 gboolean getKeyboard(GtkWidget *widget, GdkEventButton *event, gpointer data);
 gboolean closeKeyboard(GtkWidget *widget, GdkEventFocus *event, gpointer data);
-
 
 extern GtkWidget *topMenu;
 extern GtkWidget *mainWindow;
@@ -94,5 +105,23 @@ extern GtkWidget *historyCloseButton;
 extern GtkWidget *historyTextView;
 extern GtkWidget *historyPageDownButton;
 extern GtkWidget *historyPageUpButton;
+extern GtkWidget *moreConfigButton;
+extern GtkWidget *configWindow;
+extern GtkWidget *startUpConfigButton;
+extern GtkWidget *soundConfigButton;
+extern GtkWidget *imageConfigButton;
+extern GtkWidget *exitConfigButton;
+extern GtkWidget *startUpConfigWindow;
+extern GtkWidget *disableStartUpResetConfigButton;
+extern GtkWidget *BTTimeoutConfigButton;
+extern GtkWidget *startupBackConfigButton;
+extern GtkWidget *soundConfigWindow;
+extern GtkWidget *disableSoundConfigButton;
+extern GtkWidget *soundBackConfigButton;
+extern GtkWidget *imageConfigWindow;
+extern GtkWidget *disableImageConfigButton;
+extern GtkWidget *fillImageConfigButton;
+extern GtkWidget *imageBackConfigButton;
+extern GtkWidget *fillTextConfigButton;
 
 #endif

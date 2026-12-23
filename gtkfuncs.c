@@ -1,12 +1,15 @@
 #include <gtk/gtk.h>
+#include <sys/wait.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <math.h>
 #include <glib.h>
 #include "vndskinfo.h"
 #include "gtkfuncs.h"
 #include "var.h"
+#include "config.h"
 #include "bridge.h"
 
 struct typing {
@@ -26,8 +29,6 @@ struct fullHistory {
 struct saveLoadButtons *saveLoadButtonLabels;
 
 int holdID = 0;
-
-static bool instantText = FALSE;
 
 static struct typing typingCurrent;
 
@@ -196,7 +197,7 @@ void showText(struct vnHistory *history) {
         typingCurrent.textPosition = NULL;
         return;
     }
-    if (holdID || instantText) {
+    if (holdID || configInstantTextOn) {
         strcpy(typingCurrent.textPosition, typingCurrent.position);
         gtk_label_set_text(GTK_LABEL(typingCurrent.label), typingCurrent.currentText);
         g_free(typingCurrent.currentText);
@@ -213,8 +214,8 @@ void instantTextSetter(GtkWidget *toggle, gpointer data) {
         g_source_remove(holdID);
         holdID = 0;
     }
-    instantText = gtk_check_menu_item_get_active(GTK_CHECK_MENU_ITEM(toggle));
-    if (instantText) {
+    configInstantTextOn = gtk_check_menu_item_get_active(GTK_CHECK_MENU_ITEM(toggle));
+    if (configInstantTextOn) {
         gtk_menu_item_set_label(GTK_MENU_ITEM(toggle), "Instant Text ON");
     } else {
         gtk_menu_item_set_label(GTK_MENU_ITEM(toggle), "Instant Text OFF");
@@ -312,7 +313,9 @@ gboolean textAreaReleased(GtkWidget *dasher, GdkEventButton *dancer, gpointer pr
 void showImage(struct fullImage *outImage) {
     int i = 0;
     if (outImage->imageScale == 0) {
-        fprintf(stderr, "Can't have a foreground without any backgrounds, silly.\n");
+        if (!configImageToggledOff) {
+            fprintf(stderr, "Can't have a foreground without any backgrounds, silly.\n");
+        }
         return;
     }
     GError *error = NULL;
@@ -377,9 +380,13 @@ void showImage(struct fullImage *outImage) {
     }
     GdkPixbuf *scaledImage;
     if (outImage->imageScale > -1) {
-        scaledImage = gdk_pixbuf_scale_simple(unifiedImage, outImage->baseWidth * outImage->imageScale, outImage->baseHeight * outImage->imageScale, GDK_INTERP_NEAREST);
+        if (outImage->imageScale == lroundf(outImage->imageScale)) {
+            scaledImage = gdk_pixbuf_scale_simple(unifiedImage, lroundf(outImage->baseWidth * outImage->imageScale), lroundf(outImage->baseHeight * outImage->imageScale), GDK_INTERP_NEAREST);
+        } else {
+            scaledImage = gdk_pixbuf_scale_simple(unifiedImage, lroundf(outImage->baseWidth * outImage->imageScale), lroundf(outImage->baseHeight * outImage->imageScale), GDK_INTERP_BILINEAR);
+        }
     } else {
-        scaledImage = gdk_pixbuf_scale_simple(unifiedImage, outImage->baseWidth / (- outImage->imageScale), outImage->baseHeight / (- outImage->imageScale), GDK_INTERP_NEAREST);
+        scaledImage = gdk_pixbuf_scale_simple(unifiedImage, lroundf(outImage->baseWidth / (- outImage->imageScale)), lroundf(outImage->baseHeight / (- outImage->imageScale)), GDK_INTERP_NEAREST);
     }
     if (!scaledImage) {
         fprintf(stderr, "Nothing to show.\n");
@@ -746,6 +753,220 @@ void historyPageDownButtonClicked(GtkWidget *button, gpointer data) {
     (void)data;
     GtkAdjustment *whatTheWindowLooksLike = gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(historyScroll));
     gtk_adjustment_set_value(whatTheWindowLooksLike, MIN(whatTheWindowLooksLike->upper - whatTheWindowLooksLike->page_size, whatTheWindowLooksLike->value + whatTheWindowLooksLike->page_size));
+    return;
+}
+
+void moreConfigButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+
+    if (holdID) {
+        g_source_remove(holdID);
+        holdID = 0;
+    }
+
+    finishTyping();
+    gtk_widget_show_all(configWindow);
+    return;
+}
+
+void exitConfigButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    gtk_widget_hide(configWindow);
+    return;
+}
+
+void startUpConfigButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    gtk_widget_hide(configWindow);
+    gtk_widget_show_all(startUpConfigWindow);
+    return;
+}
+
+void soundConfigButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    gtk_widget_hide(configWindow);
+    gtk_widget_show_all(soundConfigWindow);
+    return;
+}
+
+void imageConfigButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    gtk_widget_hide(configWindow);
+    gtk_widget_show_all(imageConfigWindow);
+    return;
+}
+
+void backToConfigMenu(GtkWidget *button, gpointer data) {
+    (void)data;
+    if (button == startupBackConfigButton) {
+        gtk_widget_hide(startUpConfigWindow);
+    } else if (button == soundBackConfigButton) {
+        gtk_widget_hide(soundConfigWindow);
+    } else if (button == imageBackConfigButton) {
+        gtk_widget_hide(imageConfigWindow);
+    }
+    gtk_widget_show_all(configWindow);
+    return;
+}
+
+void startupBluetoothButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    if (configStartUpSkip) {
+        gtk_button_set_label(GTK_BUTTON(disableStartUpResetConfigButton), "Disable Startup Bluetooth Reset");
+        gtk_widget_set_sensitive(BTTimeoutConfigButton, TRUE);
+        configStartUpSkip = false;
+    } else {
+        gtk_widget_hide(startUpConfigWindow);
+        gtk_window_set_transient_for(GTK_WINDOW(areYouSureWindow), GTK_WINDOW(mainWindow));
+        gtk_label_set_text(GTK_LABEL(areYouSureMessage), "This option will cause VNDSk to skip extending the internal bluetooth timeout timer on the next startup. Be forewarned that this will probably cause bluetooth to disconnect while VNDSk is running. Please note that the Kindle-wide option also skips the startup sequence, but doesn't cause Bluetooth drops. Are you sure you want to disable this?");
+        gtk_widget_show_all(areYouSureWindow);
+        if(gtk_dialog_run(GTK_DIALOG(areYouSureWindow)) != -8) {
+            gtk_widget_hide(areYouSureWindow);
+            return;
+        }
+        gtk_widget_hide(areYouSureWindow);
+        gtk_button_set_label(GTK_BUTTON(disableStartUpResetConfigButton), "Enable Startup Bluetooth Reset");
+        gtk_widget_set_sensitive(BTTimeoutConfigButton, FALSE);
+        configStartUpSkip = true;
+    }
+    return;
+}
+
+void bluetoothTimeoutButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    gtk_widget_hide(startUpConfigWindow);
+    if (configStartupOverride) {
+        gtk_window_set_transient_for(GTK_WINDOW(areYouSureWindow), GTK_WINDOW(mainWindow));
+        gtk_label_set_text(GTK_LABEL(areYouSureMessage), "This option will reset your Kindle's idle bluetooth timeout timer to the original value once VNDSk closes, but will not affect VNDSk's internal BT timer. This will cause a delay and bluetooth flicker every time you start up VNDSk. Are you sure you want to revert the change? This can be changed later.");
+        gtk_widget_show_all(areYouSureWindow);
+        if(gtk_dialog_run(GTK_DIALOG(areYouSureWindow)) != -8) {
+            gtk_widget_hide(areYouSureWindow);
+            return;
+        }
+        gtk_widget_hide(areYouSureWindow);
+        oldBTTimeout = configStartUpOriginalLen;
+        setTimeout = true;
+        gtk_button_set_label(GTK_BUTTON(BTTimeoutConfigButton), "Disable Bluetooth Timeout Kindle-Wide");
+        gtk_widget_set_sensitive(disableStartUpResetConfigButton, TRUE);
+        configStartupOverride = false;
+    } else {
+        gtk_window_set_transient_for(GTK_WINDOW(areYouSureWindow), GTK_WINDOW(mainWindow));
+        gtk_label_set_text(GTK_LABEL(areYouSureMessage), "This option will increase your Kindle's idle bluetooth timeout timer from the default (usually 20 minutes) to about 24 hours. This will also skip VNDSk's startup delay and bluetooth flicker. This shouldn't affect your Kindle's ability to connect to bluetooth, but may cause increased battery usage from not manually disconnecting any device. Are you sure you want to enable this? This can be changed later.");
+        gtk_widget_show_all(areYouSureWindow);
+        if(gtk_dialog_run(GTK_DIALOG(areYouSureWindow)) != -8) {
+            gtk_widget_hide(areYouSureWindow);
+            return;
+        }
+        gtk_widget_hide(areYouSureWindow);
+        if (setTimeout) {
+            setTimeout = false;
+        } else {
+            int waitStat;
+            GError *error = NULL;
+            gchar *setCommand = g_strdup_printf("sqlite3 /var/local/appreg.db \"UPDATE properties SET value = CASE typeof(value) WHEN 'integer' THEN %d ELSE '%d' END WHERE handlerId='dcd' AND name='btfd.btpowersave.timeout';\"", 86420, 86420);
+            if (!g_spawn_command_line_sync(setCommand, NULL, NULL, &waitStat, &error) || (!WIFEXITED(waitStat) || WEXITSTATUS(waitStat))) {
+                gtk_widget_show_all(areYouSureWindow);
+                gtk_label_set_text(GTK_LABEL(areYouSureMessage), "Updating BT Timer failed! Nothing has changed.");
+                gtk_dialog_run(GTK_DIALOG(areYouSureWindow));
+                gtk_widget_hide(areYouSureWindow);
+                g_free(setCommand);
+                if (error) {
+                    fprintf(stderr, "Couldn't set new timeout number, failed command: %s\n", error->message);
+                    g_error_free(error);
+                    error = NULL;
+                } else {
+                    fprintf(stderr, "Couldn't set new timeout number, sqlite3 failed\n");
+                }
+                return;
+            } else {
+                g_spawn_command_line_sync("restart btmanagerd", NULL, NULL, NULL, NULL);
+            }
+            g_free(setCommand);
+        }
+        gtk_button_set_label(GTK_BUTTON(BTTimeoutConfigButton), "Enable Bluetooth Timeout Kindle-Wide");
+        gtk_widget_set_sensitive(disableStartUpResetConfigButton, FALSE);
+        configStartupOverride = true;
+    }
+    return;
+}
+
+void disableImageButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    gtk_widget_hide(imageConfigWindow);
+    if (configImageToggledOff) {
+        configImageToggledOff = FALSE;
+        gtk_button_set_label(GTK_BUTTON(disableImageConfigButton), "Disable Image");
+        if (novelState) {
+            novelState->currentImage->imageScale = imageBox(novelState->currentImage->baseWidth, novelState->currentImage->baseHeight);
+            showImage(novelState->currentImage);
+        }
+    } else {
+        configImageToggledOff = TRUE;
+        gtk_button_set_label(GTK_BUTTON(disableImageConfigButton), "Enable Image");
+        if (novelState) {
+            novelState->currentImage->imageScale = imageBox(0, 0);
+            gtk_image_clear(GTK_IMAGE(pictureImage));
+        }
+    }
+    return;
+}
+
+void fillImageTogglePressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    if (configImageForceLarge) {
+        configImageForceLarge = FALSE;
+        gtk_button_set_label(GTK_BUTTON(fillImageConfigButton), "Image Size: Automatic");
+    } else {
+        configImageForceLarge = TRUE;
+        gtk_button_set_label(GTK_BUTTON(fillImageConfigButton), "Image Size: Large");
+    }
+    gtk_widget_hide(imageConfigWindow);
+    if (novelState && !configImageToggledOff) {
+        novelState->currentImage->imageScale = imageBox(novelState->currentImage->baseWidth, novelState->currentImage->baseHeight);
+        showImage(novelState->currentImage);
+    }
+    return;
+}
+
+void fillTextTogglePressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    if (configTextForcetoImage) {
+        configTextForcetoImage = FALSE;
+        gtk_button_set_label(GTK_BUTTON(fillTextConfigButton), "Text Box: Large");
+    } else {
+        configTextForcetoImage = TRUE;
+        gtk_button_set_label(GTK_BUTTON(fillTextConfigButton), "Text Box: Fit Image");
+    }
+    gtk_widget_hide(imageConfigWindow);
+    if (novelState && !configImageToggledOff) {
+        novelState->currentImage->imageScale = imageBox(novelState->currentImage->baseWidth, novelState->currentImage->baseHeight);
+        showImage(novelState->currentImage);
+    } else if (novelState && configImageToggledOff) {
+        novelState->currentImage->imageScale = imageBox(0, 0);
+    }
+    return;
+}
+
+void soundConfigTogglePressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    if (configSoundToggledOff) {
+        configSoundToggledOff = FALSE;
+        gtk_menu_item_set_label(GTK_MENU_ITEM(disableSoundConfigButton), "Sound ON");
+    } else {
+        configSoundToggledOff = TRUE;
+        gtk_menu_item_set_label(GTK_MENU_ITEM(disableSoundConfigButton), "Sound OFF");
+    }
     return;
 }
 

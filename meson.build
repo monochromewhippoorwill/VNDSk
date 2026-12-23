@@ -52,7 +52,7 @@ dl_dep = cc.find_library('dl', required : true)
 thread_dep = dependency('threads')
 
 vndsk_exe = executable('vndsk-BIG_forDebugCanDelete',
-  'bridge.c', 'executor.c', 'gtk_main.c', 'gtkfuncs.c', 'scrint.c', 'var.c', 'miniaudio.c', 'audio.c',
+  'bridge.c', 'executor.c', 'gtk_main.c', 'gtkfuncs.c', 'scrint.c', 'var.c', 'miniaudio.c', 'audio.c', 'config.c',
   include_directories : extra_inc,
   dependencies : [gtk_dep, m_dep, dl_dep, thread_dep, gstream_dep, faad_dep])
 
