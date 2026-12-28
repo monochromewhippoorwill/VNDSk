@@ -94,27 +94,32 @@ struct splitArg *copyArg(const char *arg, const struct varsTable *localTable, co
 
 // This part takes an argument (in the form of a splitArg with A2 and A3 pointing to the terminator of A1, probably from the previous function) and splits it into 1-3 parts
 // It is ONLY to be used on commands that need it, found on the wiki.
-// Right now, it will fail if there is more than one space in a row. This isn't something I've seen in any VNDS novel, but it is worth noting if anyone does any ports in the future.
 
 void splitArgIntoTwoOrThree(struct splitArg *arg) {
     char *space;
     if (arg->A1[0] == '\"') { // Probably pointless, as I don't think any function that would call this can open with a string.
         char *stringJIC = strchr(arg->A1 + 1, '\"');
         if (!stringJIC) {
-            space = strchr(arg->A1, ' ');
+            space = strpbrk(arg->A1, " \t");
         } else {
-            space = strchr(stringJIC, ' ');
+            space = strpbrk(stringJIC, " \t");
         }
     } else {
-        space = strchr(arg->A1, ' ');
+        space = strpbrk(arg->A1, " \t");
     }
     if (space) {
         *space = '\0';
         arg->A2 = space + 1;
-        space = strchr(space + 1, ' ');
+        while (arg->A2[0] == ' ' || arg->A2[0] == '\t') {
+            ++arg->A2;
+        }
+        space = strpbrk(arg->A2, " \t");
         if (space) {
             *space = '\0';
             arg->A3 = space + 1;
+            while (arg->A3[0] == ' ' || arg->A3[0] == '\t') {
+                ++arg->A3;
+            }
         }
     }
     return;
@@ -440,7 +445,7 @@ int executor(struct vnState *currentState) {
                 currentState->local = tempLocal;
                 break;
             }
-            if (!strcmp(svArg->A2, "=")) {
+            if (svArg->A2[0] == '=') {
                 char *cur3;
                 if (svArg->A3[0] != '"' && !isInt(svArg->A3)) {
                     cur3 = varLookup(svArg->A3, currentState->local);
@@ -454,7 +459,7 @@ int executor(struct vnState *currentState) {
                     cur3 = svArg->A3;
                 }
                 varSet(svArg->A1, cur3, currentState->local);
-            } else if (!strcmp(svArg->A2, "+")) {
+            } else if (svArg->A2[0] == '+') {
                 char *cur3;
                 if (svArg->A3[0] != '"' && !isInt(svArg->A3)) {
                     cur3 = varLookup(svArg->A3, currentState->local);
@@ -468,7 +473,7 @@ int executor(struct vnState *currentState) {
                     cur3 = svArg->A3;
                 }
                 varAdd(svArg->A1, cur3, currentState->local);
-            } else if (!strcmp(svArg->A2, "-")) {
+            } else if (svArg->A2[0] == '-') {
                 char *cur = varLookup(svArg->A1, currentState->local);
                 if(!cur) {
                     cur = "0";
@@ -517,6 +522,19 @@ int executor(struct vnState *currentState) {
                 break;
             }
             splitArgIntoTwoOrThree(svArg);
+            if (!strcmp(svArg->A1, "~") && !strcmp(svArg->A2, "~")) {
+                free(svArg->A1);
+                free(svArg);
+                struct varsTable *tempGlobal = globalTableInit();
+                if (!tempGlobal) {
+                    perror("Funky RAM Stuff, cleaning old Global table");
+                    break;
+                }
+                cleanVarList(currentState->global);
+                currentState->global = tempGlobal;
+                globalSaver(currentState->global);
+                break;
+            }
             char *tempArg = svArg->A3;
             if (svArg->A3[0] != '"' && !isInt(svArg->A3)) {
                 tempArg = varLookup(svArg->A3, currentState->local);
@@ -527,11 +545,11 @@ int executor(struct vnState *currentState) {
                     }
                 }
             }
-            if (!strcmp(svArg->A2, "=")) {
+            if (svArg->A2[0] == '=') {
                 varSet(svArg->A1, tempArg, currentState->global);
-            } else if (!strcmp(svArg->A2, "+")) {
+            } else if (svArg->A2[0] == '+') {
                 varAdd(svArg->A1, tempArg, currentState->global);
-            } else if (!strcmp(svArg->A2, "-")) {
+            } else if (svArg->A2[0] == '-') {
                 char *cur = varLookup(svArg->A1, currentState->global);
                 if(!cur) {
                     cur = "0";
@@ -675,8 +693,9 @@ int executor(struct vnState *currentState) {
                 newVal = randArg->A2;
             }
             char *globCheck = varLookup(randArg->A1, currentState->global);
-            if (globCheck) {
+            if (globCheck && !varLookup(randArg->A1, currentState->local)) {
                 varSet(randArg->A1, newVal, currentState->global);
+                globalSaver(currentState->global);
             } else {
                 varSet(randArg->A1, newVal, currentState->local);
             }

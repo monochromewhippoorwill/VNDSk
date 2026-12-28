@@ -198,6 +198,12 @@ struct instructionsList *scrint(const char *scrFileLoc, int *outCount) {
         *outCount = 0;
         return NULL;
     }
+    {
+        char stupidWindowsTest[3];
+        if (fread(stupidWindowsTest, sizeof(char), 3, scrFile) != 3 || memcmp(stupidWindowsTest, "\xEF\xBB\xBF", 3)) {
+            rewind(scrFile);
+        }
+    }
     char line[MAX_LINE];
     char *fun;
     char *arg;
@@ -210,7 +216,7 @@ struct instructionsList *scrint(const char *scrFileLoc, int *outCount) {
         *outCount = 0;
         return NULL;
     }
-    while (fgets(line, sizeof line, scrFile)) {
+    while (fgets(line, sizeof(line), scrFile)) {
         if (count == capacity) {
             capacity += capacity;
             struct instructionsList *bigList = realloc(outputList, capacity * sizeof(struct instructionsList));
@@ -224,11 +230,10 @@ struct instructionsList *scrint(const char *scrFileLoc, int *outCount) {
             outputList = bigList;
         }
         if (!strchr(line, '\n') && !feof(scrFile)) {
-            fprintf(stderr, "One of your lines is more than 1024 chars, please check.\n");
-            cleanInstructionsList(outputList, count);
-            *outCount = 0;
-            fclose(scrFile);
-            return NULL;
+            fprintf(stderr, "One of your lines is more than %d chars, skipping (Internal Count: %d).\n", MAX_LINE, count + 1);
+            while (fgets(line, sizeof(line), scrFile) && !strchr(line, '\n')) {
+            }
+            continue;
         }
         stripWSAndSplit(line, &fun, &arg);
         count += interpret_line(fun, arg, &outputList[count], count);

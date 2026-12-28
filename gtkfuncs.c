@@ -360,16 +360,18 @@ void showImage(struct fullImage *outImage) {
                 int spriteHeight = gdk_pixbuf_get_height(sprite);
                 int fullWidth = gdk_pixbuf_get_width(unifiedImage);
                 int fullHeight = gdk_pixbuf_get_height(unifiedImage);
-                int startX = MAX(0, outImage->imageList[i].xPos);
-                int startY = MAX(0, outImage->imageList[i].yPos);
-                int internalLength = MIN(outImage->imageList[i].xPos + spriteWidth - startX, fullWidth - startX);
-                int internalHeight = MIN(outImage->imageList[i].yPos + spriteHeight - startY, fullHeight - startY);
+                int xPosScale = lround(outImage->imageList[i].xPos * (fullWidth / 256.0));
+                int yPosScale = lround(outImage->imageList[i].yPos * (fullHeight / 192.0));
+                int startX = MAX(0, xPosScale);
+                int startY = MAX(0, yPosScale);
+                int internalLength = MIN(xPosScale + spriteWidth - startX, fullWidth - startX);
+                int internalHeight = MIN(yPosScale + spriteHeight - startY, fullHeight - startY);
                 if (internalLength <= 0 || internalHeight <= 0) {
                     g_object_unref(sprite);
                     i++;
                     continue;
                 }
-                gdk_pixbuf_composite(sprite, unifiedImage, startX, startY, internalLength, internalHeight, outImage->imageList[i].xPos, outImage->imageList[i].yPos, 1.0, 1.0, GDK_INTERP_NEAREST, 255);
+                gdk_pixbuf_composite(sprite, unifiedImage, startX, startY, internalLength, internalHeight, xPosScale, yPosScale, 1.0, 1.0, GDK_INTERP_NEAREST, 255);
                 g_object_unref(sprite);
             }
         }

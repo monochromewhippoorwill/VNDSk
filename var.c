@@ -85,7 +85,7 @@ struct varsTable *localTableInit(void) {
         return NULL;
     }
     outputList[0].var = strdup("selected");
-    outputList[0].val = strdup("1");
+    outputList[0].val = strdup("0");
     struct varsTable *outputTable = malloc(sizeof(struct varsTable));
     if (!outputTable || !outputList[0].var || !outputList[0].val) {
         perror("Funky RAM Stuff, initializing local table");

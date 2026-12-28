@@ -1,6 +1,6 @@
 #ifndef SCRINFO_H
 #define SCRINFO_H
-#define MAX_LINE 1024
+#define MAX_LINE 4096
 
 enum command {BG, SI, SO, MU, TE, CH, SV, GV, JP, DL, RD, LB, GT, FCT, CT, IF, FI};
 
