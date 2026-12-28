@@ -1,5 +1,5 @@
 project('vndsk', 'c',
-  version : '0.1',
+  version : '0.3',
   default_options : ['c_std=gnu11', 'warning_level=2'])
 
 if meson.is_cross_build()
@@ -50,11 +50,13 @@ gtk_dep = dependency('gtk+-2.0')
 m_dep = cc.find_library('m', required : true)
 dl_dep = cc.find_library('dl', required : true)
 thread_dep = dependency('threads')
+font_dep = dependency('fontconfig')
+pango_dep = dependency('pangoft2')
 
 vndsk_exe = executable('vndsk-BIG_forDebugCanDelete',
   'bridge.c', 'executor.c', 'gtk_main.c', 'gtkfuncs.c', 'scrint.c', 'var.c', 'miniaudio.c', 'audio.c', 'config.c',
   include_directories : extra_inc,
-  dependencies : [gtk_dep, m_dep, dl_dep, thread_dep, gstream_dep, faad_dep])
+  dependencies : [gtk_dep, m_dep, dl_dep, thread_dep, gstream_dep, faad_dep, font_dep, pango_dep])
 
 strip_prog = find_program('strip')
 custom_target('vndsk',

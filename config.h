@@ -11,6 +11,8 @@ extern bool configImageToggledOff;
 extern bool configImageForceLarge;
 extern bool configTextForcetoImage;
 extern int configStartUpOriginalLen;
+extern int configMusicVolume;
+extern int configSFXVolume;
 
 extern int screenWidth;
 extern int largeWidgetSize;
@@ -21,5 +23,9 @@ extern int oldBTTimeout;
 void configInit(void);
 void configButtonLabelInit(void);
 void configOutit(void);
+void fontListInit(void);
+void setFont(int fontNumber);
+void setNewDefaultFont(void);
+void fontInit(void);
 
 #endif

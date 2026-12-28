@@ -292,6 +292,9 @@
                             </packing>
                         </child>
                     </object>
+                    <packing>
+                        <property name="expand">False</property>
+                    </packing>
                 </child>
             </object>
         </child>
@@ -357,6 +360,39 @@
         </child>
         <action-widgets>
             <action-widget response="-3" default="true">saveEnterButton</action-widget>
+        </action-widgets>
+    </object>
+    <object class="GtkDialog" id="numberEntryWindow">
+        <property name="type-hint">normal</property>
+        <property name="title">L:D_N:dialog_M:dismissible_ID:com.github.monochromewhippoorwill.vndskd.numberentry_RKB:1</property>
+        <property name="modal">True</property>
+        <property name="resizable">False</property>
+        <child internal-child="vbox">
+            <object class="GtkVBox" id="numberEntryBox">
+                <child>
+                    <object class="GtkLabel" id="numberLabelMessage">
+                        <property name="label">Insert a number from 1 to 100</property>
+                    </object>
+                </child>
+                <child>
+                    <object class="GtkEntry" id="numberLabelEntry">
+                        <property name="max-length">4</property>
+                        <property name="activates-default">True</property>
+                    </object>
+                </child>
+                <child internal-child="action_area">
+                    <object class="GtkHButtonBox" id="numberEntryActionArea">
+                        <child>
+                            <object class="GtkButton" id="numberEnterButton">
+                                <property name="label">Enter</property>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+            </object>
+        </child>
+        <action-widgets>
+            <action-widget response="-3" default="true">numberEnterButton</action-widget>
         </action-widgets>
     </object>
     <object class="GtkDialog" id="areYouSureWindow">
@@ -502,7 +538,7 @@
                         <child>
                             <object class="GtkButton" id="soundConfigButton">
                                 <child>
-                                    <object class="GtkHBox" id="gottaGottaBeDown">
+                                    <object class="GtkHBox" id="gottaGotta">
                                         <property name="spacing">6</property>
                                         <child>
                                             <object class="GtkLabel" id="soundConfigButtonLeft">
@@ -516,6 +552,34 @@
                                         </child>
                                         <child>
                                             <object class="GtkLabel" id="soundConfigButtonRight">
+                                                <property name="label">&gt;</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">False</property>
+                                                <property name="pack_type">end</property>
+                                            </packing>
+                                        </child>
+                                    </object>
+                                </child>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="fontConfigButton">
+                                <child>
+                                    <object class="GtkHBox" id="beDown">
+                                        <property name="spacing">6</property>
+                                        <child>
+                                            <object class="GtkLabel" id="fontConfigButtonLeft">
+                                                <property name="label">Font Config</property>
+                                                <property name="xalign">0</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">True</property>
+                                                <property name="fill">True</property>
+                                            </packing>
+                                        </child>
+                                        <child>
+                                            <object class="GtkLabel" id="fontConfigButtonRight">
                                                 <property name="label">&gt;</property>
                                             </object>
                                             <packing>
@@ -600,6 +664,18 @@
                 <child>
                     <object class="GtkVBox" id="soundConfigOptions">
                         <child>
+                            <object class="GtkButton" id="musicVolumeConfigButton">
+                                <property name="label">Music Volume: 100</property>
+                                <property name="xalign">0</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="sfxVolumeConfigButton">
+                                <property name="label">SFX Volume: 100</property>
+                                <property name="xalign">0</property>
+                            </object>
+                        </child>
+                        <child>
                             <object class="GtkButton" id="soundBackConfigButton">
                                 <child>
                                     <object class="GtkHBox" id="itStartedOutWithAKiss">
@@ -672,6 +748,119 @@
                                         </child>
                                         <child>
                                             <object class="GtkLabel" id="imageBackConfigButtonRight">
+                                                <property name="label">Back</property>
+                                                <property name="xalign">0</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">True</property>
+                                                <property name="fill">True</property>
+                                            </packing>
+                                        </child>
+                                    </object>
+                                </child>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+            </object>
+        </child>
+    </object>
+    <object class="GtkWindow" id="fontConfigWindow">
+        <property name="title">L:D_N:dialog_M:dismissable_ID:com.github.monochromewhippoorwill.vndskd.fontconfig</property>
+        <property name="modal">True</property>
+        <property name="resizable">False</property>
+        <child>
+            <object class="GtkVBox" id="fontConfigMainBox">
+                <child>
+                    <object class="GtkVBox" id="fontConfigOptions">
+                        <child>
+                            <object class="GtkButton" id="fontListButton">
+                                <child>
+                                    <object class="GtkHBox" id="itWasOnlyAKissItWasOnlyAKiss">
+                                        <property name="spacing">6</property>
+                                        <child>
+                                            <object class="GtkLabel" id="fontListButtonLeft">
+                                                <property name="label">Current Font: Default</property>
+                                                <property name="xalign">0</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">True</property>
+                                                <property name="fill">True</property>
+                                            </packing>
+                                        </child>
+                                        <child>
+                                            <object class="GtkLabel" id="fontListButtonRight">
+                                                <property name="label">&gt;</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">False</property>
+                                                <property name="pack_type">end</property>
+                                            </packing>
+                                        </child>
+                                    </object>
+                                </child>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="fontBackConfigButton">
+                                <child>
+                                    <object class="GtkHBox" id="nowImFallingAsleep">
+                                        <property name="spacing">6</property>
+                                        <child>
+                                            <object class="GtkLabel" id="fontBackConfigButtonLeft">
+                                                <property name="label">&lt;</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">False</property>
+                                            </packing>
+                                        </child>
+                                        <child>
+                                            <object class="GtkLabel" id="fontBackConfigButtonRight">
+                                                <property name="label">Back</property>
+                                                <property name="xalign">0</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">True</property>
+                                                <property name="fill">True</property>
+                                            </packing>
+                                        </child>
+                                    </object>
+                                </child>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+            </object>
+        </child>
+    </object>
+    <object class="GtkWindow" id="fontListConfigWindow">
+        <property name="title">L:D_N:dialog_M:dismissable_ID:com.github.monochromewhippoorwill.vndskd.fontlistconfig</property>
+        <property name="modal">True</property>
+        <property name="resizable">False</property>
+        <child>
+            <object class="GtkVBox" id="fontListConfigMainBox">
+                <child>
+                    <object class="GtkVBox" id="fontListConfigOptions">
+                        <child>
+                            <object class="GtkVBox" id = "putFontsHere">
+                                <!-- Dynamically put the font options here depending on what the Kindle has -->
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkButton" id="fontListBackConfigButton">
+                                <child>
+                                    <object class="GtkHBox" id="andShesCallingACab">
+                                        <property name="spacing">6</property>
+                                        <child>
+                                            <object class="GtkLabel" id="fontListBackConfigButtonLeft">
+                                                <property name="label">&lt;</property>
+                                            </object>
+                                            <packing>
+                                                <property name="expand">False</property>
+                                            </packing>
+                                        </child>
+                                        <child>
+                                            <object class="GtkLabel" id="fontListBackConfigButtonRight">
                                                 <property name="label">Back</property>
                                                 <property name="xalign">0</property>
                                             </object>

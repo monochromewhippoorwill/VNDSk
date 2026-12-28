@@ -78,6 +78,18 @@ GtkWidget *disableImageConfigButton;
 GtkWidget *fillImageConfigButton;
 GtkWidget *imageBackConfigButton;
 GtkWidget *fillTextConfigButton;
+GtkWidget *fontConfigButton;
+GtkWidget *fontConfigWindow;
+GtkWidget *fontListButton;
+GtkWidget *fontBackConfigButton;
+GtkWidget *fontListConfigWindow;
+GtkWidget *putFontsHere;
+GtkWidget *fontListBackConfigButton;
+GtkWidget *fontListButtonLeft;
+GtkWidget *numberEntryWindow;
+GtkWidget *numberLabelEntry;
+GtkWidget *musicVolumeConfigButton;
+GtkWidget *sfxVolumeConfigButton;
 
 bool audioWorking = TRUE;
 bool setTimeout = FALSE;
@@ -102,7 +114,6 @@ int main(int argc, char *argv[]) {
     fprintf(stderr, "PROGRAM BEGINS\n");
 
     gtk_init(&argc, &argv);
-    fprintf(stderr, "After gtk init DELETE ME\n");
     GError *error = NULL;
     if (!gst_init_check(&argc, &argv, &error)) {
         fprintf(stderr, "%s\n",error->message);
@@ -110,10 +121,7 @@ int main(int argc, char *argv[]) {
         g_error_free(error);
         error = NULL;
     }
-    fprintf(stderr, "After gst init DELETE ME\n");
     configInit();
-
-    fprintf(stderr, "After config init DELETE ME\n");
     #ifdef KINDLE_BUILD
 
     g_log_set_handler("Gtk", G_LOG_LEVEL_WARNING | G_LOG_LEVEL_CRITICAL, annoyingLogNoiseRemover, NULL);
@@ -261,9 +269,19 @@ int main(int argc, char *argv[]) {
     fillImageConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fillImageConfigButton"));
     imageBackConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "imageBackConfigButton"));
     fillTextConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fillTextConfigButton"));
-
+    fontConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fontConfigButton"));
+    fontConfigWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fontConfigWindow"));
+    fontListButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fontListButton"));
+    fontBackConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fontBackConfigButton"));
+    fontListConfigWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fontListConfigWindow"));
+    putFontsHere = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "putFontsHere"));
+    fontListBackConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fontListBackConfigButton"));
+    fontListButtonLeft = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "fontListButtonLeft"));
+    musicVolumeConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "musicVolumeConfigButton"));
+    sfxVolumeConfigButton = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "sfxVolumeConfigButton"));
 
     configButtonLabelInit();
+    fontListInit();
 
     #ifdef KINDLE_BUILD
     GdkColor white;
@@ -304,6 +322,10 @@ int main(int argc, char *argv[]) {
     saveEntryWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "saveEntryWindow"));
     saveLabelEntry = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "saveLabelEntry"));
 
+    //Number Entry
+    numberEntryWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "numberEntryWindow"));
+    numberLabelEntry = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "numberLabelEntry"));
+
     //Are You Sure?
     areYouSureWindow = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "areYouSureWindow"));
     areYouSureMessage = GTK_WIDGET(gtk_builder_get_object(vndsBuild, "areYouSureMessage"));
@@ -334,6 +356,7 @@ int main(int argc, char *argv[]) {
     g_signal_connect(saveButtonPrevious, "button-release-event", G_CALLBACK(nextSaveLoadPageReleased), NULL);
     g_signal_connect(loadButtonPrevious, "button-release-event", G_CALLBACK(nextSaveLoadPageReleased), NULL);
     g_signal_connect(saveLabelEntry, "button-press-event", G_CALLBACK(getKeyboard), NULL);
+    g_signal_connect(numberLabelEntry, "button-press-event", G_CALLBACK(getNumpad), NULL);
     g_signal_connect(quitButton, "activate", G_CALLBACK(quitButtonPressed), NULL);
 
     //Config Menu Signals
@@ -343,9 +366,13 @@ int main(int argc, char *argv[]) {
     g_signal_connect(soundConfigButton, "clicked", G_CALLBACK(soundConfigButtonPressed), NULL);
     g_signal_connect(imageConfigButton, "clicked", G_CALLBACK(imageConfigButtonPressed), NULL);
     g_signal_connect(startUpConfigButton, "clicked", G_CALLBACK(startUpConfigButtonPressed), NULL);
+    g_signal_connect(fontConfigButton, "clicked", G_CALLBACK(fontConfigButtonPressed), NULL);
+    g_signal_connect(fontListButton, "clicked", G_CALLBACK(fontListButtonPressed), NULL);
     g_signal_connect(startupBackConfigButton, "clicked", G_CALLBACK(backToConfigMenu), NULL);
     g_signal_connect(soundBackConfigButton, "clicked", G_CALLBACK(backToConfigMenu), NULL);
     g_signal_connect(imageBackConfigButton, "clicked", G_CALLBACK(backToConfigMenu), NULL);
+    g_signal_connect(fontBackConfigButton, "clicked", G_CALLBACK(backToConfigMenu), NULL);
+    g_signal_connect(fontListBackConfigButton, "clicked", G_CALLBACK(backToConfigMenu), NULL);
     g_signal_connect(disableStartUpResetConfigButton, "clicked", G_CALLBACK(startupBluetoothButtonPressed), NULL);
     g_signal_connect(BTTimeoutConfigButton, "clicked", G_CALLBACK(bluetoothTimeoutButtonPressed), NULL);
     g_signal_connect(disableImageConfigButton, "clicked", G_CALLBACK(disableImageButtonPressed), NULL);
@@ -355,6 +382,12 @@ int main(int argc, char *argv[]) {
     g_signal_connect(startUpConfigWindow, "delete-event", G_CALLBACK(gtk_widget_hide_on_delete), NULL);
     g_signal_connect(imageConfigWindow, "delete-event", G_CALLBACK(gtk_widget_hide_on_delete), NULL);
     g_signal_connect(soundConfigWindow, "delete-event", G_CALLBACK(gtk_widget_hide_on_delete), NULL);
+    g_signal_connect(fontConfigWindow, "delete-event", G_CALLBACK(gtk_widget_hide_on_delete), NULL);
+    g_signal_connect(fontListConfigWindow, "delete-event", G_CALLBACK(gtk_widget_hide_on_delete), NULL);
+    g_signal_connect(musicVolumeConfigButton, "clicked", G_CALLBACK(musicVolumeButtonPressed), NULL);
+    g_signal_connect(sfxVolumeConfigButton, "clicked", G_CALLBACK(sfxVolumeButtonPressed), NULL);
+
+    fontInit();
 
     gtk_widget_show_all(mainWindow);
     gtk_widget_hide(choiceWindow);

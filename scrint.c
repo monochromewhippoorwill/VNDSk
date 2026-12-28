@@ -103,9 +103,6 @@ static int interpret_line(const char *fun, const char *arg, struct instructionsL
         int currentMaxMatch = -1;
         while (c != currentListPoint) {
             if ((instList[c - currentListPoint].cmd == GT || instList[c - currentListPoint].cmd == LB) && !strcmp(instList[c - currentListPoint].arg, arg)) {
-                instList->cmd = LB;
-                instList->match = instList[c - currentListPoint].match;
-                instList->arg = strdup(arg);
                 break;
             }
             if (instList[c - currentListPoint].match > currentMaxMatch) {
@@ -121,9 +118,6 @@ static int interpret_line(const char *fun, const char *arg, struct instructionsL
         int currentMaxMatch = -1;
         while (c != currentListPoint) {
             if ((instList[c - currentListPoint].cmd == LB || instList[c - currentListPoint].cmd == GT) && !strcmp(instList[c - currentListPoint].arg, arg)) {
-                instList->cmd = GT;
-                instList->match = instList[c - currentListPoint].match;
-                instList->arg = strdup(arg);
                 break;
             }
             if (instList[c - currentListPoint].match > currentMaxMatch) {

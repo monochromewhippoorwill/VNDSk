@@ -6,6 +6,8 @@
 #include <ctype.h>
 #include <stdbool.h>
 #include <errno.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <glib/gstdio.h>
 #include "vndskinfo.h"
 #include "gtkfuncs.h"
@@ -22,7 +24,7 @@ struct vnState *novelState;
 static void textSizer(int pictureHeight, int pictureWidth, int screenHeight) {
     GtkAllocation alloc;
     gtk_widget_get_allocation(topMenu, &alloc);
-    int textHeight = screenHeight - (pictureHeight + alloc.height);
+    int textHeight = screenHeight - (pictureHeight + alloc.height) - 5;
     if (textHeight < 0) {
         textHeight = 0;
     }
@@ -123,6 +125,24 @@ void runScript(bool isTap) {
     pauseInt = 0;
 
     while (!pauseInt) {
+        struct stat tempStat;
+        fstat(STDERR_FILENO, &tempStat);
+        if (tempStat.st_size > 2097152) {
+            char *newLogFile = malloc(1048576);
+            FILE *oldLog = fopen("/proc/self/fd/2", "r");
+            if (!newLogFile || !oldLog) {
+                ftruncate(STDERR_FILENO, 0);
+                lseek(STDERR_FILENO, 0, SEEK_SET);
+            } else {
+                fseek(oldLog, -1048576, SEEK_END);
+                size_t theBytes = fread(newLogFile, 1, 1048576, oldLog);
+                fclose(oldLog);
+                ftruncate(STDERR_FILENO, 0);
+                lseek(STDERR_FILENO, 0, SEEK_SET);
+                fwrite(newLogFile, 1, theBytes, stderr);
+                free(newLogFile);
+            }
+        }
         if (novelState->currentScriptPoint >= novelState->scriptSize) {
             char temp[strlen(novelState->novelPath) + 16];
             snprintf(temp, sizeof(temp), "%sscript/main.scr", novelState->novelPath);
@@ -422,6 +442,8 @@ void initNovel(const char *pathToNovel) {
         }
         ++i;
     }
+
+    setNewDefaultFont();
 
     saveLoadButtonPager(saveLoadButtonLabels);
 

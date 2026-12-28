@@ -248,10 +248,12 @@ void showChoices(struct vnHistory *choices) {
         return;
     }
     int i = 0;
+    GtkStyle *currentStyle = gtk_widget_get_style(textLabel);
     while (i < choices->count) {
         GtkWidget *buttonChoice = gtk_button_new_with_label(choices->lines[i]);
         GtkWidget *buttonLabel = gtk_bin_get_child(GTK_BIN(buttonChoice));
         gtk_label_set_line_wrap(GTK_LABEL(buttonLabel), TRUE);
+        gtk_widget_modify_font(buttonLabel, currentStyle->font_desc);
         int choiceWidth;
         gtk_widget_get_size_request(choiceWindow, &choiceWidth, NULL);
         choiceWidth = abs(choiceWidth - 80);
@@ -571,6 +573,10 @@ void historyButtonPressed(GtkWidget *button, gpointer data) {
     (void)button;
     (void)data;
 
+    if (!novelState) {
+        return;
+    }
+
     finishTyping();
 
     struct vnHistory newHistory;
@@ -595,7 +601,7 @@ void historyButtonPressed(GtkWidget *button, gpointer data) {
     GtkTextIter bottomOfTheBarrel;
     gtk_text_buffer_get_end_iter(historyBuffer, &bottomOfTheBarrel);
     gtk_text_buffer_place_cursor(historyBuffer, &bottomOfTheBarrel);
-    gtk_widget_set_size_request(historyScroll, pictureBoxTap->allocation.width, pictureBoxTap->allocation.height);
+    gtk_widget_set_size_request(historyScroll, largeWidgetSize, (largeWidgetSize * 3) / 4);
     gtk_widget_show_all(historyWindow);
     g_idle_add_full(G_PRIORITY_LOW, reallyObnoxiousScrollerFunction, NULL, NULL);
     return;
@@ -648,7 +654,9 @@ void saveButtonPressed(GtkWidget *button, gpointer data) {
     gtk_widget_show_all(saveEntryWindow);
     if (gtk_dialog_run(GTK_DIALOG(saveEntryWindow)) != -3) {
         gtk_widget_hide(saveEntryWindow);
+        #ifdef KINDLE_BUILD
         system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndsk");
+        #endif
         if (saveLoadButtonLabels->labels[buttonNum - 1][0] == '\0') {
             time_t now = time(NULL);
             struct tm *local = localtime(&now);
@@ -670,7 +678,9 @@ void saveButtonPressed(GtkWidget *button, gpointer data) {
         }
     }
     gtk_widget_hide(saveEntryWindow);
+    #ifdef KINDLE_BUILD
     system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndsk");
+    #endif
     char *saveLabel = strdup(gtk_entry_get_text(GTK_ENTRY(saveLabelEntry)));
     if (!saveLabel) {
         saveMaker(buttonNum, novelState, saveLoadButtonLabels->labels[buttonNum - 1]); //i.e. Don't change it.'
@@ -801,6 +811,31 @@ void imageConfigButtonPressed(GtkWidget *button, gpointer data) {
     return;
 }
 
+void fontConfigButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    gtk_widget_hide(configWindow);
+    gtk_widget_show_all(fontConfigWindow);
+    return;
+}
+
+void fontListButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+    gtk_widget_hide(fontConfigWindow);
+    gtk_widget_show_all(fontListConfigWindow);
+    return;
+}
+
+void fontChoiceButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    int fontNumber = GPOINTER_TO_INT(data);
+    setFont(fontNumber);
+    gtk_widget_hide(fontListConfigWindow);
+    gtk_widget_show_all(fontConfigWindow);
+    return;
+}
+
 void backToConfigMenu(GtkWidget *button, gpointer data) {
     (void)data;
     if (button == startupBackConfigButton) {
@@ -809,6 +844,12 @@ void backToConfigMenu(GtkWidget *button, gpointer data) {
         gtk_widget_hide(soundConfigWindow);
     } else if (button == imageBackConfigButton) {
         gtk_widget_hide(imageConfigWindow);
+    } else if (button == fontBackConfigButton) {
+        gtk_widget_hide(fontConfigWindow);
+    } else if (button == fontListBackConfigButton) {
+        gtk_widget_hide(fontListConfigWindow);
+        gtk_widget_show_all(fontConfigWindow);
+        return;
     }
     gtk_widget_show_all(configWindow);
     return;
@@ -970,6 +1011,66 @@ void soundConfigTogglePressed(GtkWidget *button, gpointer data) {
     return;
 }
 
+void musicVolumeButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+
+    gtk_widget_hide(soundConfigWindow);
+    char currentVolumeAmount[5];
+    snprintf(currentVolumeAmount, sizeof(currentVolumeAmount), "%d", configMusicVolume);
+    gtk_entry_set_text(GTK_ENTRY(numberLabelEntry), currentVolumeAmount);
+    gtk_window_set_transient_for(GTK_WINDOW(numberEntryWindow), GTK_WINDOW(mainWindow));
+    gtk_widget_show_all(numberEntryWindow);
+    if (gtk_dialog_run(GTK_DIALOG(numberEntryWindow)) != -3) {
+        gtk_widget_hide(numberEntryWindow);
+        #ifdef KINDLE_BUILD
+        system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndsk");
+        #endif
+        gtk_widget_show_all(soundConfigWindow);
+        return;
+    }
+    gtk_widget_hide(numberEntryWindow);
+    #ifdef KINDLE_BUILD
+    system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndsk");
+    #endif
+    configMusicVolume = strtol(gtk_entry_get_text(GTK_ENTRY(numberLabelEntry)), NULL, 10);
+    char newVolumeLabel[20];
+    snprintf(newVolumeLabel, sizeof(newVolumeLabel), "Music Volume: %d", configMusicVolume);
+    gtk_button_set_label(GTK_BUTTON(musicVolumeConfigButton), newVolumeLabel);
+    gtk_widget_show_all(soundConfigWindow);
+    return;
+}
+
+void sfxVolumeButtonPressed(GtkWidget *button, gpointer data) {
+    (void)button;
+    (void)data;
+
+    gtk_widget_hide(soundConfigWindow);
+    char currentVolumeAmount[5];
+    snprintf(currentVolumeAmount, sizeof(currentVolumeAmount), "%d", configSFXVolume);
+    gtk_entry_set_text(GTK_ENTRY(numberLabelEntry), currentVolumeAmount);
+    gtk_window_set_transient_for(GTK_WINDOW(numberEntryWindow), GTK_WINDOW(mainWindow));
+    gtk_widget_show_all(numberEntryWindow);
+    if (gtk_dialog_run(GTK_DIALOG(numberEntryWindow)) != -3) {
+        gtk_widget_hide(numberEntryWindow);
+        #ifdef KINDLE_BUILD
+        system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndsk");
+        #endif
+        gtk_widget_show_all(soundConfigWindow);
+        return;
+    }
+    gtk_widget_hide(numberEntryWindow);
+    #ifdef KINDLE_BUILD
+    system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndsk");
+    #endif
+    configSFXVolume = strtol(gtk_entry_get_text(GTK_ENTRY(numberLabelEntry)), NULL, 10);
+    char newVolumeLabel[18];
+    snprintf(newVolumeLabel, sizeof(newVolumeLabel), "SFX Volume: %d", configSFXVolume);
+    gtk_button_set_label(GTK_BUTTON(sfxVolumeConfigButton), newVolumeLabel);
+    gtk_widget_show_all(soundConfigWindow);
+    return;
+}
+
 void saveLoadButtonPager(struct saveLoadButtons *buttonLabels) {
     g_signal_handlers_disconnect_matched(GTK_WIDGET(saveButton1), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(saveButtonPressed), NULL);
     g_signal_handlers_disconnect_matched(GTK_WIDGET(saveButton2), G_SIGNAL_MATCH_FUNC, 0, 0, NULL, G_CALLBACK(saveButtonPressed), NULL);
@@ -1064,7 +1165,19 @@ gboolean getKeyboard(GtkWidget *widget, GdkEventButton *button, gpointer data) {
     (void)data;
     (void)widget;
     (void)button;
+    #ifdef KINDLE_BUILD
     system("lipc-set-prop -s com.lab126.keyboard open com.github.monochromewhippoorwill.vndsk:Abc:0");
+    #endif
+    return FALSE;
+}
+
+gboolean getNumpad(GtkWidget *widget, GdkEventButton *button, gpointer data) {
+    (void)data;
+    (void)widget;
+    (void)button;
+    #ifdef KINDLE_BUILD
+    system("lipc-set-prop -s com.lab126.keyboard open com.github.monochromewhippoorwill.vndsk:123:0");
+    #endif
     return FALSE;
 }
 
@@ -1072,6 +1185,8 @@ gboolean closeKeyboard(GtkWidget *widget, GdkEventFocus *event, gpointer data) {
     (void)data;
     (void)widget;
     (void)event;
+    #ifdef KINDLE_BUILD
     system("lipc-set-prop -s com.lab126.keyboard close com.github.monochromewhippoorwill.vndsk");
+    #endif
     return FALSE;
 }

@@ -444,6 +444,9 @@ int executor(struct vnState *currentState) {
                 char *cur3;
                 if (svArg->A3[0] != '"' && !isInt(svArg->A3)) {
                     cur3 = varLookup(svArg->A3, currentState->local);
+                    if (!cur3) {
+                        cur3 = varLookup(svArg->A3, currentState->global);
+                    }
                     if(!cur3) {
                         cur3 = "0";
                     }
@@ -455,6 +458,9 @@ int executor(struct vnState *currentState) {
                 char *cur3;
                 if (svArg->A3[0] != '"' && !isInt(svArg->A3)) {
                     cur3 = varLookup(svArg->A3, currentState->local);
+                    if (!cur3) {
+                        cur3 = varLookup(svArg->A3, currentState->global);
+                    }
                     if(!cur3) {
                         cur3 = "0";
                     }
@@ -470,6 +476,9 @@ int executor(struct vnState *currentState) {
                 char *cur3;
                 if (svArg->A3[0] != '"' && !isInt(svArg->A3)) {
                     cur3 = varLookup(svArg->A3, currentState->local);
+                    if (!cur3) {
+                        cur3 = varLookup(svArg->A3, currentState->global);
+                    }
                     if(!cur3) {
                         cur3 = "0";
                     }
@@ -508,19 +517,29 @@ int executor(struct vnState *currentState) {
                 break;
             }
             splitArgIntoTwoOrThree(svArg);
+            char *tempArg = svArg->A3;
+            if (svArg->A3[0] != '"' && !isInt(svArg->A3)) {
+                tempArg = varLookup(svArg->A3, currentState->local);
+                if (!tempArg) {
+                    tempArg = varLookup(svArg->A3, currentState->global);
+                    if (!tempArg) {
+                        tempArg = "0";
+                    }
+                }
+            }
             if (!strcmp(svArg->A2, "=")) {
-                varSet(svArg->A1, svArg->A3, currentState->global);
+                varSet(svArg->A1, tempArg, currentState->global);
             } else if (!strcmp(svArg->A2, "+")) {
-                varAdd(svArg->A1, svArg->A3, currentState->global);
+                varAdd(svArg->A1, tempArg, currentState->global);
             } else if (!strcmp(svArg->A2, "-")) {
                 char *cur = varLookup(svArg->A1, currentState->global);
                 if(!cur) {
                     cur = "0";
                 }
-                if (!isInt(cur) || !isInt(svArg->A3)) {
+                if (!isInt(cur) || !isInt(tempArg)) {
                     fprintf(stderr, "Can't subtract from a str, sorry.\n");
                 } else {
-                    int subtractA3Int = strtol(svArg->A3, NULL, 10);
+                    int subtractA3Int = strtol(tempArg, NULL, 10);
                     subtractA3Int = -subtractA3Int;
                     size_t newBuffer = snprintf(NULL, 0, "%d", subtractA3Int) + 1;
                     char *newA3 = malloc(newBuffer);
@@ -563,6 +582,11 @@ int executor(struct vnState *currentState) {
             struct instructionsList *newScript = scrint(scrPath, &newScriptSize);
             if (!newScript) {
                 fprintf(stderr, "Failed to initialize jump script!\n");
+                char breakTheBadNews[21 + strlen(jpArg->A1) + 1];
+                snprintf(breakTheBadNews, sizeof(breakTheBadNews), "Couldn't open script %s", jpArg->A1);
+                addToHistory(breakTheBadNews, currentState->history);
+                showText(currentState->history);
+                outputPause = 1;
                 free(tempScriptName);
                 free(jpArg->A1);
                 free(jpArg);
@@ -757,6 +781,11 @@ int executor(struct vnState *currentState) {
             }
             if (newA3) {
                 ifArg->A3 = newA3;
+            } else if (strlen(ifArg->A3) >= 2 && ifArg->A3[0] == '\"' && ifArg->A3[strlen(ifArg->A3) - 1] == '\"') {
+                ifArg->A3[strlen(ifArg->A3) - 1] = '\0';
+                ifArg->A3++;
+            } else if (!isInt(ifArg->A3)) {
+                ifArg->A3 = "0";
             }
             char *newA1 = varLookup(ifArg->A1, currentState->local);
             if (!newA1) {
@@ -765,10 +794,7 @@ int executor(struct vnState *currentState) {
             if (newA1) {
                 ifArg->A1 = newA1;
             }
-            if (!newA1 && !isInt(ifArg->A1) && isInt(ifArg->A3)) {
-                ifArg->A1 = "0";
-            }
-            if (!newA1 && !isInt(ifArg->A3) && isInt(ifArg->A1)) {
+            if (!newA1 && !isInt(ifArg->A1)) {
                 ifArg->A1 = "0";
             }
             bool eval;

@@ -45,6 +45,11 @@ void disableImageButtonPressed(GtkWidget *button, gpointer data);
 void fillImageTogglePressed(GtkWidget *button, gpointer data);
 void soundConfigTogglePressed(GtkWidget *button, gpointer data);
 void fillTextTogglePressed(GtkWidget *button, gpointer data);
+void fontChoiceButtonPressed(GtkWidget *button, gpointer data);
+void fontConfigButtonPressed(GtkWidget *button, gpointer data);
+void fontListButtonPressed(GtkWidget *button, gpointer data);
+void musicVolumeButtonPressed(GtkWidget *button, gpointer data);
+void sfxVolumeButtonPressed(GtkWidget *button, gpointer data);
 
 void showImage(struct fullImage *outImage);
 
@@ -52,6 +57,7 @@ gboolean textAreaPressed(GtkWidget *fizz, GdkEventButton *buzz, gpointer fizzbuz
 gboolean textAreaReleased(GtkWidget *dasher, GdkEventButton *dancer, gpointer prancer);
 gboolean nextSaveLoadPageReleased (GtkWidget *button, GdkEventButton *clickTypeStruct, gpointer buttonStruct);
 gboolean getKeyboard(GtkWidget *widget, GdkEventButton *event, gpointer data);
+gboolean getNumpad(GtkWidget *widget, GdkEventButton *button, gpointer data);
 gboolean closeKeyboard(GtkWidget *widget, GdkEventFocus *event, gpointer data);
 
 extern GtkWidget *topMenu;
@@ -123,5 +129,17 @@ extern GtkWidget *disableImageConfigButton;
 extern GtkWidget *fillImageConfigButton;
 extern GtkWidget *imageBackConfigButton;
 extern GtkWidget *fillTextConfigButton;
+extern GtkWidget *fontConfigButton;
+extern GtkWidget *fontConfigWindow;
+extern GtkWidget *fontListButton;
+extern GtkWidget *fontBackConfigButton;
+extern GtkWidget *fontListConfigWindow;
+extern GtkWidget *putFontsHere;
+extern GtkWidget *fontListBackConfigButton;
+extern GtkWidget *fontListButtonLeft;
+extern GtkWidget *numberEntryWindow;
+extern GtkWidget *numberLabelEntry;
+extern GtkWidget *musicVolumeConfigButton;
+extern GtkWidget *sfxVolumeConfigButton;
 
 #endif

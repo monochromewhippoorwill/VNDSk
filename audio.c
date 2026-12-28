@@ -74,17 +74,17 @@ void *musicThread(void *roadToNowhere) {
                     ma_data_source_seek_to_pcm_frame(soundInfo.sfx, 0);
                     ma_data_source_read_pcm_frames(soundInfo.sfx, &(sfxChunk[readFrames * 2]), 1024 - readFrames, NULL);
                 }
-                int i = 0;
-                while (i < 2048) {
-                    int sum = musicChunk[i] + sfxChunk[i];
-                    if (sum > 32767) {
-                        sum = 32767;
-                    } else if (sum < -32768) {
-                        sum = -32768;
-                    }
-                    musicChunk[i] = sum;
-                    ++i;
+            }
+            int i = 0;
+            while (i < 2048) {
+                int sum = (musicChunk[i] * configMusicVolume / 200) + (sfxChunk[i] * configSFXVolume / 200);
+                if (sum > 32767) {
+                    sum = 32767;
+                } else if (sum < -32768) {
+                    sum = -32768;
                 }
+                musicChunk[i] = sum;
+                ++i;
             }
         }
         pthread_mutex_unlock(&soundInfo.lock);
@@ -287,11 +287,12 @@ void playAnAAC(char *aacName, int repeatNumber) {
         free(aacMAConvert);
         return;
     }
-
     bool alreadyStereo = FALSE;
     int sampleMult = 1;
+    int rateMult = 1;
     if (44100 % aacFrameInfo.samplerate == 0) {
-        sampleMult *= 44100 / aacFrameInfo.samplerate;
+        rateMult = 44100 / aacFrameInfo.samplerate;
+        sampleMult *= rateMult;
     } else {
         fprintf(stderr, "Bad AAC sample rate\n");
         free(aacMAConvert);
@@ -316,23 +317,36 @@ void playAnAAC(char *aacName, int repeatNumber) {
             free(aacMAConvert);
             return;
         }
-        int i = 0;
+        size_t i = 0;
         while (i < aacSampleCount) {
             if (alreadyStereo) {
-                int ii = 0;
-                while (ii < sampleMult * 2) {
-                    aacMAFinal[(i * sampleMult) + ii] = aacMAConvert[i];
-                    aacMAFinal[(i * sampleMult) + ii + 1] = aacMAConvert[i + 1];
-                    ii++;
-                    ii++;
+                int currentLeft = aacMAConvert[i];
+                int currentRight = aacMAConvert[i + 1];
+                int nextLeft = currentLeft;
+                int nextRight = currentRight;
+                if (i + 3 < aacSampleCount) {
+                    nextLeft = aacMAConvert[i + 2];
+                    nextRight = aacMAConvert[i + 3];
                 }
-                i++;
-                i++;
+                int f = 0;
+                while (f < rateMult) {
+                    aacMAFinal[(i * sampleMult) + (2 * f)] = currentLeft + ((nextLeft - currentLeft) * f) / rateMult;
+                    aacMAFinal[(i * sampleMult) + (2 * f) + 1] = currentRight + ((nextRight - currentRight) * f) / rateMult;
+                    f++;
+                }
+                i += 2;
             } else {
-                int ii = 0;
-                while (ii < sampleMult) {
-                    aacMAFinal[(i * sampleMult) + ii] = aacMAConvert[i];
-                    ii++;
+                int current = aacMAConvert[i];
+                int next = current;
+                if (i + 1 < aacSampleCount) {
+                    next = aacMAConvert[i + 1];
+                }
+                int f = 0;
+                while (f < rateMult) {
+                    ma_int16 value = current + ((next - current) * f) / rateMult;
+                    aacMAFinal[(i * sampleMult) + (2 * f)] = value;
+                    aacMAFinal[(i * sampleMult) + (2 * f) + 1] = value;
+                    f++;
                 }
                 i++;
             }
