@@ -1,9 +1,17 @@
-
 # VNDSk 
 
-A GTK-based VNDS interpreter made for Jailbroken Kindles. This is an early build, with a few key features (like font and screenshots) coming soon.
+A GTK-based VNDS interpreter made for Jailbroken Kindles. This is an early build, with a few key features (like screenshots) coming soon.
 
 NOTE: As of right now VNDSk uses its own save format (`.ksav`). I'm looking into making a conversion tool, but I don't have any saves for the original VNDS. If anyone has any they could provide please email me at monochromewhippoorwill@gmail.com.
+
+## What's New
+
+- A Config window with Startup, Display, Sound and Font menus. Settings are saved in `config.ini`.
+- Bluetooth headphones and speakers no longer disconnect after about 20 minutes (see Bluetooth below).
+- Separate volume controls for music and sound effects.
+- Cleaner sounding `.aac` sound effects.
+- Options for the image size and the text box size, and an option to turn images off.
+- A choice of fonts, including a novel's own `default.ttf`.
 
 ## What is VNDS?
 
@@ -50,9 +58,10 @@ Well, first you have to get or make one, but after you acquire it, you must put 
 │   └── (.jpg or .png)
 ├── script/
 │   └── (At least a main.scr file)
-└── (optional) sound/ 
+├── (optional) sound/
+└── (optional) default.ttf
 ```
-`sound/` holds music (`.mp3`) and sound effects (`.aac` or `.ogg`); see Sound below.
+`sound/` holds music (`.mp3`) and sound effects (`.aac` or `.ogg`); see Sound below. `default.ttf` is the novel's own font; see Configuration below.
 
 When you have a novel, select File -> Open VN. This will give you a list of the novels found in the `novel/` folder. Select the one you want and it will begin playing. To progress, tap the text box at the bottom of the screen.
 
@@ -60,9 +69,29 @@ To Quick Save, double-tap the Quick Save button, same for the Quick Load. (Saves
 
 To "ctrl-skip" (aka fast forward), tap and hold the text box. Tap the text box again to make it stop. (It also stops on choices).
 
-If the text seems choppy, toggle Instant Text in the Config menu. (More config options to come)
+If the text seems choppy, toggle Instant Text in the Config menu.
 
 To exit VNDSk, select File -> Quit.
+
+## Configuration
+
+The Config menu has quick toggles for Instant Text and Sound. Everything else is under Config -> Config Menu:
+
+- **Startup Config:** the two Bluetooth options (see Bluetooth below).
+- **Display Config:** turn images off, switch the image size between Automatic and Large, and choose whether the text box is Large or fits the width of the image.
+- **Sound Config:** set the music and sound effect volumes.
+- **Font Config:** pick from the reading fonts installed on your Kindle. "Default" uses the novel's `default.ttf` if it has one, and the system font if it doesn't.
+
+Settings are saved to `config.ini` in the VNDSk directory when you quit with File -> Quit. To go back to the defaults, delete that file while VNDSk is closed.
+
+## Bluetooth
+
+Kindles normally drop a Bluetooth connection after about 20 minutes, even while VNDSk is playing sound. To prevent that, VNDSk raises the Kindle's Bluetooth timeout to about 24 hours when it starts and puts the original value back when you quit. This restarts Bluetooth, so expect a short delay and a brief Bluetooth dropout at startup.
+
+There are two options in Startup Config if you want to change this. Only one can be on at a time:
+
+- **Disable Startup Bluetooth Reset:** VNDSk leaves the timeout alone from the next startup. There is no startup delay, but Bluetooth will probably disconnect while you are reading. Pick this if you don't use Bluetooth.
+- **Disable Bluetooth Timeout Kindle-Wide:** keeps the longer timeout even after VNDSk closes. There is no startup delay and no disconnect, but your Kindle may use more battery if you leave a device connected. If you plan to remove VNDSk, turn this off and quit VNDSk first, so that the original timeout is restored.
 
 ## Sound
 
@@ -88,6 +117,13 @@ meson setup --cross-file <meson_crosscompile_path> builddir_<target> -Dbuildtype
 meson compile -C builddir_<target>
 ```
 (Where `<target>` is your kindle architecture and `<meson_crosscompile_path>` is the path given at the end of the SDK setup).
+
+### A note about Font libraries
+
+The build needs `fontconfig` and `pangoft2`.
+
+- **Kindle builds:** the SDKs include both libraries and their `.pc` files, but not fontconfig's headers. Copy the `fontconfig` header folder from your own Linux system (usually `/usr/include/fontconfig`, installed by your distribution's fontconfig development package) to `usr/include/fontconfig` in the toolchain's sysroot.
+- **PC builds** (for testing): install your distribution's fontconfig development package, for example `fontconfig-dev` on Alpine or `libfontconfig-dev` on Debian and Ubuntu. `pangoft2` comes with Pango's development files, which GTK 2's already need.
 
 ### A note about Sound libraries
 
@@ -116,7 +152,6 @@ VNDSk-<release>.zip/
 
 VNDSk is an early build, so a few things are missing or behave differently from the original VNDS:
 
-- **No font options.** The font is fixed for now. Changing the font and using the default from the novel are both planned for the future.
 - **No fade-ins.** Backgrounds and sprites appear instantly. While I would like to add them, it seems dubious on Kindle, as the e-ink screen may not be able to keep up.
 - **Backgrounds need to all be the same size.** VNDSk takes the picture size from the first background it finds in `background/`.
 - **Labels can't contain `$variables`.** Also, if a `goto` or `jump` points to a label that doesn't exist, VNDSk prints a message and carries on, where the original VNDS ends the script. I don't think there were any novels that relied on either, but that could be a potential failure point.
